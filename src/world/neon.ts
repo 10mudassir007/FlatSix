@@ -50,7 +50,7 @@ export function neon(D: Dress, blocks: Blocks | null, holoCar: THREE.BufferGeome
   const pair = (s: number) => [['#ff2d95', '#19e3ff'], ['#a45bff', '#19e3ff'], ['#ffb02e', '#ff2d95'], ['#19e3ff', '#3dffb0']][Math.floor((mod(s, L) / L) * 4) % 4]!;
   const SEG = L / Math.round(L / 16);
   for (const side of [0, 1] as const) for (let s = 0, i = 0; s < L - 1; s += SEG, i++) {
-    const col = pair(s)[side]!, h = city ? 0.98 : def.theme === 'coast' ? 0.9 : def.theme === 'sindh' ? (side ? 0.5 : 0.86) : 1.0, e = s + SEG;
+    const col = pair(s)[side]!, h = city ? 0.98 : def.theme !== 'alpine' && def.theme !== 'sindh' ? 0.9 : def.theme === 'sindh' ? (side ? 0.5 : 0.86) : 1.0, e = s + SEG;
     // A dark gap now and then makes the speed easier to read.
     D.sweep(side, s + 0.25, e - 0.25, [[-0.03, h], [-0.03, h + 0.07], [0.05, h + 0.09]], paint(col, { glow: 142 }), { flat: true, ao: [1, 1], g: 'cyber' });
     D.sweep(side, s + 0.25, e - 0.25, [[-0.02, 0.05], [-0.02, 0.09]], paint(col, { glow: 118 }), { flat: true, ao: [1, 1], g: 'cyber' });

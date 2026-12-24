@@ -55,6 +55,12 @@ export const G = {
   uDynCube: { value: null as THREE.Texture | null },
   uDynK: { value: 0 },
   uFlash: { value: 0 },
+  /** tunnel: centre x and z of the circle it follows, radius, half width (0 where there is none) */
+  uCaveA: { value: new THREE.Vector4(0, 0, 1, 0) },
+  /** direction from that centre to the middle of the tunnel, half the angle it covers, height of its roof above sea level */
+  uCaveB: { value: new THREE.Vector4(1, 0, 0, 0) },
+  /** light of the tunnel's lamps; w: 1 while the camera is inside */
+  uCaveC: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** driving line: 0 off, 1 corners, 2 everywhere; the player's speed; share of the dry limits; distance along the lap */
   uGuide: { value: new THREE.Vector4(0, 0, 1, 0) },
 };

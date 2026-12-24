@@ -1,6 +1,6 @@
 # FLATSIX
 
-A racing game that runs in the browser. One car in many colours, four circuits, six kinds of weather and light, and a view from the driver's seat.
+A racing game that runs in the browser. One car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat.
 
 ## Play
 
@@ -34,6 +34,9 @@ Conditions: clear day, golden hour, night, neon city, downpour and snowfall. Gri
 - **Kestrel Ridge**: alpine circuit
 - **Meridian**: downtown street circuit
 - **Costa Brava**: coastal cliff road
+- **Serpentine Pass**: mountain highway with stacked switchbacks and a run below a rock face
+- **Kyle Bridges**: highway over a sea loch, with a curved bridge, a tunnel and a bridge hung from concrete arches
+- **Redwood Highway**: forest highway between giant trees
 - **GOR Road**: Hyderabad, Pakistan, from Shahbaz Flyover to the Latifabad No. 7 underpass and back
 
 GOR Road follows the real road's course. Its details come from satellite pictures, news photos and video. The shop names are made up.
@@ -67,7 +70,16 @@ All of these are in Settings.
 | Skip a film | Space | |
 | Pause | Esc | Start |
 
-Phones and tablets get on-screen controls. Hold the phone sideways.
+### On a phone or tablet
+
+The game always fills the screen sideways, even when the phone's rotation is locked. On Android it also goes full screen. On an iPhone, use Share, then Add to Home Screen, to play without the browser's bars.
+
+- **Steering wheel**: put a thumb anywhere on the left and slide it sideways. Settings also offers two arrows, or tilting the phone.
+- **Gas and brake**: press high on a pedal for full, low for a light press. Your thumb can roll from one to the other.
+- **Handbrake**: the round button above the pedals.
+- **Top right**: back on track, camera and pause. Free drive adds the weather.
+
+Settings can also make the car accelerate by itself, move the pedals to the left and turn vibration off.
 
 Records, car colours and settings are kept in the browser you play in.
 

@@ -55,6 +55,24 @@ function look(theme: Theme, L: LayerSet): GroundLook {
       tint: [to(Layer.DryGrass, c3(0.17, 0.145, 0.062)), to(Layer.Green, c3(0.1, 0.112, 0.04)), to(Layer.Sand, c3(0.34, 0.265, 0.17)), to(Layer.Cliff, c3(0.36, 0.27, 0.18)), to(Layer.Gravel, c3(0.36, 0.31, 0.235))],
       canopy: c3(0.032, 0.045, 0.018),
     };
+  if (theme === 'pass')
+    return {
+      base: Layer.Green, second: Layer.DryGrass, dirt: Layer.Scree, rock: Layer.Cliff, gravel: Layer.Gravel,
+      tint: [to(Layer.Green, c3(0.078, 0.116, 0.024)), to(Layer.DryGrass, c3(0.125, 0.128, 0.036)), to(Layer.Scree, c3(0.15, 0.115, 0.075)), to(Layer.Cliff, c3(0.2, 0.145, 0.1)), to(Layer.Gravel, c3(0.27, 0.24, 0.2))],
+      canopy: c3(0.02, 0.036, 0.014),
+    };
+  if (theme === 'loch')
+    return {
+      base: Layer.DryGrass, second: Layer.Green, dirt: Layer.Forest, rock: Layer.Cliff, gravel: Layer.Gravel,
+      tint: [to(Layer.DryGrass, c3(0.15, 0.122, 0.05)), to(Layer.Green, c3(0.088, 0.105, 0.034)), to(Layer.Forest, c3(0.105, 0.066, 0.05)), to(Layer.Cliff, c3(0.2, 0.185, 0.165)), to(Layer.Gravel, c3(0.27, 0.25, 0.22))],
+      canopy: c3(0.04, 0.046, 0.02),
+    };
+  if (theme === 'redwood')
+    return {
+      base: Layer.Green, second: Layer.Forest, dirt: Layer.Forest, rock: Layer.Cliff, gravel: Layer.Forest,
+      tint: [to(Layer.Green, c3(0.052, 0.082, 0.02)), to(Layer.Forest, c3(0.1, 0.062, 0.034)), to(Layer.Forest, c3(0.115, 0.066, 0.036)), to(Layer.Cliff, c3(0.13, 0.115, 0.1)), to(Layer.Forest, c3(0.15, 0.092, 0.052))],
+      canopy: c3(0.014, 0.028, 0.012),
+    };
   if (theme === 'sindh')
     return {
       base: Layer.Sand, second: Layer.DryGrass, dirt: Layer.Gravel, rock: Layer.Cliff, gravel: Layer.Pavers,
@@ -236,6 +254,8 @@ export interface RoadLook {
   /** centre markings: 0 none, 1 dashed white, 2 double yellow */
   centre: number;
   gridSlots: number;
+  /** stretch with a double yellow line instead, as distances along the lap */
+  yellow?: [number, number];
 }
 
 export function roadMaterial(L: LayerSet, r: RoadLook, length: number, ssr: boolean) {
@@ -245,7 +265,7 @@ export function roadMaterial(L: LayerSet, r: RoadLook, length: number, ssr: bool
     key: `road-${ssr ? 's' : 'n'}`,
     defines: ssr ? { SSR: 1 } : {},
     uniforms: {
-      uTexC: { value: L.color }, uTexN: { value: L.normal }, uRoad: { value: new THREE.Vector4(r.age, r.centre, r.gridSlots, length) },
+      uTexC: { value: L.color }, uTexN: { value: L.normal }, uRoad: { value: new THREE.Vector4(r.age, r.centre, r.gridSlots, length) }, uYellow: { value: new THREE.Vector2(...(r.yellow ?? [-1, -1])) },
       uAspA: { value: s(Layer.Asphalt, target) }, uAspB: { value: s(Layer.OldAsphalt, target * 1.12) },
     },
     // aRoad: offset, distance, racing line offset, half width.  aHeat: braking, corner load, speed limit.
@@ -255,7 +275,7 @@ export function roadMaterial(L: LayerSet, r: RoadLook, length: number, ssr: bool
 ${ARR_PARS}
 varying vec4 vRoad; varying vec4 vHeat;
 uniform vec4 uGuide; vec3 gGuide;
-uniform vec4 uRoad; uniform vec3 uAspA, uAspB;
+uniform vec4 uRoad; uniform vec2 uYellow; uniform vec3 uAspA, uAspB;
 float gRough, gPud, gPaint, gFilm;
 ${ssr ? SSR : ''}
 ${RIPPLES}
@@ -318,11 +338,12 @@ float box( vec2 p, vec2 a, vec2 b ) { return aa( a.x, p.x ) * ( 1.0 - aa( b.x, p
 	// Paint, worn where tyres cross it.
 	float wear = smoothstep( 0.30, 0.62, ng.b * 0.55 + nf.b * 0.5 + 0.17 - rub * 0.45 - uRoad.x * 0.09 );
 	float line = aa( hw - 0.36, ad ) * ( 1.0 - aa( hw - 0.22, ad ) );
-	if ( uRoad.y > 2.5 ) line = max( line, ( 1.0 - aa( 0.07, ad ) ) * step( fract( s / 9.0 ), 0.36 ) );
-	else if ( uRoad.y > 1.5 ) {
+	float mid = s > uYellow.x && s < uYellow.y ? 2.0 : uRoad.y;
+	if ( mid > 2.5 ) line = max( line, ( 1.0 - aa( 0.07, ad ) ) * step( fract( s / 9.0 ), 0.36 ) );
+	else if ( mid > 1.5 ) {
 		float y = aa( 0.07, ad ) * ( 1.0 - aa( 0.19, ad ) );
 		c = mix( c, vec3( 0.52, 0.33, 0.035 ), y * wear ); gPaint = y * wear;
-	} else if ( uRoad.y > 0.5 ) {
+	} else if ( mid > 0.5 ) {
 		float y = ( 1.0 - aa( 0.07, abs( ad - hw * 0.333 ) ) ) * step( fract( s / 9.0 ), 0.34 );
 		line = max( line, y );
 	}

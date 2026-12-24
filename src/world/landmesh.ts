@@ -41,7 +41,7 @@ export function buildLandMesh(land: Land, detail = 1): LandTile[] {
     const id = key(l, x, z);
     leaves.set(id, [l, x, z]);
     // Hidden under the road.
-    if (e < -reach - 2.5) drop.add(id);
+    if (e < -reach - 2.5 || (land.c.cave && size <= UNIT * 2.01 && land.mouth(px, pz))) drop.add(id);
   };
   split(0, 0, 0);
 

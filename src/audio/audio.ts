@@ -200,7 +200,8 @@ export class GameAudio {
     k.music.to(!driving || paused.value ? s.music ** 1.6 * 0.55 : 0);
     k.world.to(paused.value ? 0 : driving ? 1 : scr === 'results' ? 0.35 : 0.5);
     const theme = g.world.def.theme, wx = G.uWx.value, wet = wx.x, snow = wx.w, night = G.uNight.value;
-    k.room.to((theme === 'city' ? 0.5 : theme === 'coast' ? 0.1 : 0.2) * (1 - 0.6 * snow));
+    const roof = g.world.shelter;
+    k.room.to(((theme === 'city' ? 0.5 : theme === 'coast' || theme === 'loch' ? 0.1 : theme === 'pass' ? 0.28 : 0.2) * (1 - 0.6 * snow)) * (1 - roof) + 1.1 * roof);
 
     // ---- engines
     const onboard = g.rig.shot === 'drive', cam = g.rig.mode, chase = onboard && (cam === 'chase' || cam === 'far');
@@ -255,10 +256,10 @@ export class GameAudio {
     L.scrape!.vol.to(on * v.scrape * sat(sp / 6) * 0.6); L.scrape!.rate.to(0.8 + 0.35 * sat(sp / 50));
 
     // ---- places and weather
-    const fall = wx.z, calm = 1 / (1 + (sp / 14) ** 2) * (inside ? 0.45 : 1), still = (1 - sat(fall * 2)) * (1 - snow);
+    const fall = wx.z * (1 - 0.92 * roof), calm = 1 / (1 + (sp / 14) ** 2) * (inside ? 0.45 : 1), still = (1 - sat(fall * 2)) * (1 - snow);
     L.rainOut!.vol.to(fall * (inside ? 0.1 : 0.34)); L.rainIn!.vol.to(fall * (inside ? 0.3 : 0));
-    L.waves!.vol.to(theme === 'coast' ? 0.5 * calm : 0);
-    L.birds!.vol.to(theme === 'city' ? 0 : 0.2 * calm * still * (1 - smooth(0.2, 0.5, night)));
+    L.waves!.vol.to(theme === 'coast' ? 0.5 * calm : theme === 'loch' ? 0.22 * calm * (1 - roof) : 0);
+    L.birds!.vol.to(theme === 'city' ? 0 : (theme === 'redwood' ? 0.34 : 0.2) * (1 - roof) * calm * still * (1 - smooth(0.2, 0.5, night)));
     L.crickets!.vol.to(theme === 'city' ? 0 : 0.1 * calm * still * smooth(0.6, 0.9, night));
     L.city!.vol.to(theme === 'city' ? 0.55 * (0.35 + 0.65 * calm) : theme === 'sindh' ? 0.3 * (0.35 + 0.65 * calm) : 0);
     const len = g.course.t.length, ds = Math.abs(((v.q.s + len / 2) % len) - len / 2);

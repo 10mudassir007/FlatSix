@@ -36,6 +36,13 @@ export interface Settings {
   films: boolean;
   showFps: boolean;
   showMap: boolean;
+  /** how a phone steers */
+  touchSteer: 'stick' | 'buttons' | 'tilt';
+  /** the car accelerates by itself on a phone */
+  autoGas: boolean;
+  /** pedals on the left */
+  touchSwap: boolean;
+  haptics: boolean;
 }
 export interface Profile {
   name: string;
@@ -46,6 +53,7 @@ export const DEFAULTS: Settings = {
   quality: 'auto', dynamicRes: true, fpsLimit: 0, motionBlur: 0.7, shake: 0.7, fov: 0, camera: 'chase', units: 'kmh',
   master: 0.8, engine: 0.85, effects: 0.8, music: 0.5, abs: true, traction: true, stability: 0.5, steerHelp: 0.6, autoShift: true,
   sensitivity: 1, help: 1, guide: 1, damage: 2, crashCam: true, films: true, showFps: false, showMap: true,
+  touchSteer: 'stick', autoGas: false, touchSwap: false, haptics: true,
 };
 
 /** Colours you can pick in the garage. */

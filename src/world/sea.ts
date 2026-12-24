@@ -26,12 +26,21 @@ export function sea(w: World) {
   const { land } = w, wave = waveTexture();
   // Grid lines bunch up near the shore.
   const xs: number[] = [], zs: number[] = [];
-  for (let x = -420; x < 620; x += 13) xs.push(x);
-  for (let x = 620, s = 20; x < 9000; x += s, s *= 1.28) xs.push(x);
-  for (let z = -2600, s = 260; z < -900; z += s, s = Math.max(20, s * 0.8)) zs.push(z);
-  for (let z = -900; z < 1250; z += 15) zs.push(z);
-  for (let z = 1250, s = 24; z < 9000; z += s, s *= 1.3) zs.push(z);
-  zs.unshift(-9000, -5000, -3400);
+  const loch = w.def.theme === 'loch';
+  if (loch) {
+    // A long inlet: fine along its middle, coarse towards both ends.
+    for (let z = -330; z < 420; z += 9) zs.push(z);
+    for (let z = 420, s = 14; z < 2600; z += s, s *= 1.2) { zs.push(z); zs.unshift(90 - z); }
+    for (let x = -640; x < 700; x += 11) xs.push(x);
+    for (let x = 700, s = 14; x < 5200; x += s, s *= 1.13) { xs.push(x); xs.unshift(60 - x); }
+  } else {
+    for (let x = -420; x < 620; x += 13) xs.push(x);
+    for (let x = 620, s = 20; x < 9000; x += s, s *= 1.28) xs.push(x);
+    for (let z = -2600, s = 260; z < -900; z += s, s = Math.max(20, s * 0.8)) zs.push(z);
+    for (let z = -900; z < 1250; z += 15) zs.push(z);
+    for (let z = 1250, s = 24; z < 9000; z += s, s *= 1.3) zs.push(z);
+    zs.unshift(-9000, -5000, -3400);
+  }
   const X = xs.length, Z = zs.length, pos = new Float32Array(X * Z * 3), off = new Float32Array(X * Z), idx: number[] = [];
   for (let j = 0; j < Z; j++) for (let i = 0; i < X; i++) { const k = j * X + i; pos[k * 3] = xs[i]!; pos[k * 3 + 1] = 0; pos[k * 3 + 2] = zs[j]!; off[k] = Math.max(-60, Math.min(900, land.offshore(xs[i]!, zs[j]!))); }
   for (let j = 0; j < Z - 1; j++) for (let i = 0; i < X - 1; i++) {
@@ -45,13 +54,13 @@ export function sea(w: World) {
   g.setAttribute('aOff', new THREE.BufferAttribute(off, 1));
   g.setIndex(idx); g.computeBoundingSphere();
   const m = w.own(patch(new THREE.MeshStandardMaterial({ roughness: 0.1 }), {
-    key: 'sea', uniforms: { uWave: { value: wave } },
-    vPars: 'attribute float aOff; varying float vOff; uniform float uTime; uniform vec4 uCloud;',
+    key: 'sea', uniforms: { uWave: { value: wave }, uCalm: { value: loch ? 0.35 : 1 } },
+    vPars: 'attribute float aOff; varying float vOff; uniform float uTime, uCalm; uniform vec4 uCloud;',
     vPos: /* glsl */ `
 	vOff = aOff;
 	float far0 = smoothstep( 700.0, 150.0, length( position - cameraPosition ) );
-	transformed.y += ( sin( position.x * 0.071 + uTime * 0.9 ) * 0.22 + sin( position.z * 0.053 + position.x * 0.021 - uTime * 0.7 ) * 0.26 ) * far0 * ( 0.6 + 0.6 * uCloud.w ) * smoothstep( - 8.0, 30.0, aOff );`,
-    fPars: 'varying float vOff; uniform sampler2D uWave; float gFoam, gRough; vec3 pN;',
+	transformed.y += ( sin( position.x * 0.071 + uTime * 0.9 ) * 0.22 + sin( position.z * 0.053 + position.x * 0.021 - uTime * 0.7 ) * 0.26 ) * uCalm * far0 * ( 0.6 + 0.6 * uCloud.w ) * smoothstep( - 8.0, 30.0, aOff );`,
+    fPars: 'varying float vOff; uniform sampler2D uWave; uniform float uCalm; float gFoam, gRough; vec3 pN;',
     fColor: /* glsl */ `
 {
 	vec2 p = vWPos.xz; float dist = length( vWPos - cameraPosition ), t = uTime, wind = 0.55 + 0.5 * uCloud.w;
@@ -59,7 +68,7 @@ export function sea(w: World) {
 	vec3 b = texture2D( uWave, mat2( 0.8, 0.6, - 0.6, 0.8 ) * p * 0.0067 - vec2( t * 0.004, - t * 0.006 ) ).xyz - 0.5;
 	vec3 d = texture2D( uWave, mat2( 0.96, - 0.28, 0.28, 0.96 ) * p * 0.083 + vec2( - t * 0.03, t * 0.021 ) ).xyz - 0.5;
 	float fa = 1.0 - smoothstep( 60.0, 420.0, dist ), fd = 1.0 - smoothstep( 15.0, 110.0, dist );
-	vec2 s = ( a.xy * 0.34 * mix( 0.35, 1.0, fa ) + b.xy * 0.30 + d.xy * 0.22 * fd ) * wind;
+	vec2 s = ( a.xy * 0.34 * mix( 0.35, 1.0, fa ) + b.xy * 0.30 + d.xy * 0.22 * fd ) * wind * mix( 0.62, 1.0, uCalm );
 	pN = normalize( vec3( - s.x, 1.0, - s.y ) );
 	// What the mipmaps smooth away becomes roughness, so far water still glitters.
 	gRough = mix( 0.07, 0.27, smoothstep( 40.0, 900.0, dist ) ) * ( 0.8 + 0.4 * uCloud.w );
@@ -72,7 +81,7 @@ export function sea(w: World) {
 	// Surf rolls in towards the rocks and leaves lace behind it.
 	float lace = texture2D( uNoise, p * 0.09 + s * 0.9 ).b * 0.6 + texture2D( uNoise, p * 0.23 - s ).b * 0.4;
 	float roll = fract( vOff * 0.052 + t * 0.075 + n * 0.8 );
-	float shore = 1.0 - smoothstep( 1.0, 24.0, vOff + ( n - 0.5 ) * 9.0 );
+	float shore = ( 1.0 - smoothstep( 1.0, 24.0 * uCalm, vOff + ( n - 0.5 ) * 9.0 ) ) * mix( 0.35, 1.0, uCalm );
 	float brk = smoothstep( 0.72, 0.98, roll ) * shore;
 	gFoam = smoothstep( 0.62 - brk * 0.42 - 0.34 * ( 1.0 - smoothstep( - 1.0, 7.0, vOff ) ), 0.86 - brk * 0.3, lace + 0.12 * shore );
 	// Whitecaps when it blows.

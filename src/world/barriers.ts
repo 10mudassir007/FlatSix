@@ -29,6 +29,7 @@ export function runs(n: number, ds: number, on: (i: number) => boolean, min: num
 /** Protective walls along both edges, exactly where the physics puts them. */
 export function barriers(D: Dress) {
   const { course: c, def } = D.w, t = c.t, L = t.length, rng = new Rng(def.seed + 3);
+  const runs2 = (on: (i: number) => boolean, min: number) => runs(t.n, t.ds, on, min);
   const every = (s0: number, s1: number, step: number, f: (s: number) => void) => { for (let s = Math.ceil(s0 / step) * step; s < s1; s += step) f(s); };
   if (def.theme === 'city') {
     const wall: Profile = [[0.02, 0], [0, 0.1], [0, 0.88], [0.05, 0.95], [0.33, 0.95], [0.38, 0.88], [0.38, 0]];
@@ -86,6 +87,7 @@ export function barriers(D: Dress) {
   }
   // GOR Road has kerbs and walls instead, see sindh.ts.
   if (def.theme === 'sindh') return;
+  if (def.theme === 'pass' || def.theme === 'loch' || def.theme === 'redwood') return highway(D, runs2, every);
   // Alpine circuit: twin rails, tyre walls and debris fence where cars go off.
   for (const side of [0, 1] as const) {
     const zones = runs(t.n, t.ds, (i) => c.trap[side][i]! > 0.62, 18);
@@ -128,6 +130,42 @@ export function barriers(D: Dress) {
       if (!pit && (Math.floor(s / 60) + side) % 3) return;
       D.banner(side, s + 0.6, 8.4, 0.12, 0.82, -0.012, banner(pit ? Math.floor(s / 10) % 4 === 0 ? 0 : rng.int(0, 8) : (Math.floor(s / 60) * 7 + side) % 9));
     });
+  }
+}
+const LOG = paint('#7a5a40', { layer: Layer.OldAsphalt, rough: 0.9, k: 0.35 });
+const LOGPOST = paint('#5d4431', { layer: Layer.OldAsphalt, rough: 0.92, k: 0.35 });
+const BLOCK = paint('#a9a295', { layer: Layer.Slab, rough: 0.92, k: 0.5 });
+
+/** Open roads: a rail along each edge, a low wall below the rock face, nothing where a bridge brings its own. */
+function highway(D: Dress, runs2: (on: (i: number) => boolean, min: number) => [number, number][], every: (s0: number, s1: number, step: number, f: (s: number) => void) => void) {
+  const { course: c, def } = D.w, t = c.t, wood = def.theme === 'redwood';
+  for (const side of [0, 1] as const) {
+    const wall = (i: number) => side === 0 && c.cut[i]! > 0.45, rng = new Rng(def.seed + side);
+    for (const [a, b] of runs2((i) => wall(i), 6)) {
+      D.sweep(side, a, b, [[0, -0.1], [0, 0.2], [0.09, 0.42], [0.13, 0.8], [0.32, 0.8], [0.36, 0]], CONC, { flat: true });
+      every(a, b, 6, (s) => { const k = D.kit(s); k.m.copy(D.facing(s, side, 0)); k.box(0, 0, 0.004, 0.035, 0.2, 0.01, DARK, 'f', [1, 1]); k.box(0, 0.81, -0.22, 0.1, 0.1, 0.06, paint('#ffb52e', { glow: 6, rough: 0.2 }), 'fb', [1, 1]); });
+    }
+    for (const [a, b] of runs2((i) => !wall(i) && !c.built(i), 4)) {
+      if (wood) {
+        for (const h of [0.34, 0.68]) D.sweep(side, a, b, [[0.02, h], [-0.05, h + 0.06], [-0.05, h + 0.17], [0.02, h + 0.23], [0.13, h + 0.23]], LOG, { ao: [0.8, 1] });
+        every(a, b, 4, (s) => { const k = D.kit(s); k.m.copy(D.facing(s, side, 0)); k.box(0, -0.3, -0.16, 0.24, 1.32 + rng.next() * 0.06, 0.22, LOGPOST, 'lrfbt'); });
+      } else {
+        D.sweep(side, a, b, beam(0.42), STEEL, {});
+        every(a, b, 4, (s) => { const k = D.kit(s); k.m.copy(D.facing(s, side, 0)); k.box(0, -0.3, -0.13, 0.1, 1.06, 0.12, POST, 'lrft'); });
+      }
+      // Marker posts with reflectors; at bends they stand closer together.
+      let last = -99;
+      every(a, b, 4, (s) => {
+        const gap = Math.abs(t.at(t.k, s)) > 1 / 130 ? 12 : 28;
+        if (s - last < gap) return;
+        last = s;
+        const k = D.kit(s); k.m.copy(D.facing(s, side, 0.34));
+        k.box(0, -0.2, 0, 0.12, 1.3, 0.05, paint('#e6e5e0', { rough: 0.5 }), 'lrfbt'); k.box(0, 0.86, 0, 0.125, 0.16, 0.055, DARK, 'lrfb', [1, 1]);
+        k.box(0, 0.9, 0.03, 0.05, 0.09, 0.01, paint(side ? '#ff7a3c' : '#f4f4f0', { rough: 0.2, glow: 8 }), 'f', [1, 1]);
+      });
+    }
+    // Rocks lined up along the grass, as on old mountain roads.
+    if (def.theme === 'pass') for (const [a, b] of runs2((i) => Math.abs(t.k[i]!) > 1 / 60 && (t.k[i]! > 0) === (side === 1), 10)) every(a, b, 5, (s) => { const k = D.kit(s); k.m.copy(D.facing(s, side, 0.9)); k.box(0, -0.4, 0, 0.7 + rng.next() * 0.3, 0.95 + rng.next() * 0.2, 0.5, BLOCK, 'lrfbt'); });
   }
 }
 void BANNERS;

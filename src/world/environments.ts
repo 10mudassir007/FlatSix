@@ -114,6 +114,15 @@ export const ENVS: Record<EnvId, EnvDef> = {
 
 /** The same weather as it looks in another part of the world: the Indus plain has a pale, dusty sky. */
 export function localEnv(e: EnvDef, theme: string): EnvDef {
+  // Under the big trees it is dim and hazy, and what light there is comes down in shafts.
+  if (theme === 'redwood') {
+    const dim = { ...e, envPower: e.envPower * (e.night > 0.9 ? 0.8 : 0.62) };
+    if (e.id === 'day') return { ...dim, ground: [0.1, 0.085, 0.045], clouds: 0.1, haze: 0.2, grade: { ...e.grade, exposure: 1.0, saturation: 1.02 }, fog: { ...e.fog, density: 0.0021, falloff: 0.02, start: 25, scatter: 0.13, power: 5, bright: 0.62, tint: [0.96, 1.03, 0.95] } };
+    if (e.id === 'sunset') return { ...dim, sunEl: 17, grade: { ...e.grade, exposure: 0.76 }, fog: { ...e.fog, density: 0.0022, falloff: 0.02, start: 25, scatter: 0.2, bright: 0.7 } };
+    return dim;
+  }
+  if (theme === 'loch' && e.id === 'day') return { ...e, haze: 0.2, clouds: 0.34, fog: { ...e.fog, density: 0.00062, falloff: 0.0045, tint: [0.98, 1.0, 1.05] } };
+  if (theme === 'pass' && e.id === 'day') return { ...e, haze: 0.13, clouds: 0.5, fog: { ...e.fog, density: 0.00042 } };
   if (theme !== 'sindh') return e;
   if (e.id === 'day') return {
     ...e, grade: { ...e.grade, exposure: 0.88, saturation: 1.02 }, sky: { ...e.sky, saturation: 0.55, gain: 1.2, contrast: 0.66, tint: [1.05, 1.02, 0.98] }, haze: 0.55, clouds: 0.22,

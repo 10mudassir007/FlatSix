@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
+import { settings } from '../game/options';
 import { envPanel, fatal, filmCard, loading, paused, screen } from '../game/state';
 import { game, goBack, moveFocus } from './bits';
 import { Hud } from './hud';
 import { Menu } from './menu';
-import { Pause, ResultsPage, Touch, WeatherPanel } from './overlay';
+import { Pause, ResultsPage, WeatherPanel } from './overlay';
+import { askTilt, Touch } from './touch';
+import { coarse, goWide } from './view';
 
 export function App() {
-  const [coarse] = useState(() => matchMedia('(pointer: coarse)').matches);
   const s = screen.value, g = game.value;
   useEffect(() => {
     if (!g) return;
@@ -21,6 +23,20 @@ export function App() {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [g]);
+  useEffect(() => {
+    if (!coarse) return;
+    // The first tap, and every start, fills the screen. Phones only allow it from a tap.
+    let first = true;
+    const tap = (e: Event) => {
+      const b = (e.target as Element | null)?.closest?.('button');
+      if (!b || !(first || b.classList.contains('go'))) return;
+      if (first && settings.value.touchSteer === 'tilt') void askTilt();
+      first = false;
+      goWide();
+    };
+    addEventListener('click', tap, true);
+    return () => removeEventListener('click', tap, true);
+  }, []);
   if (fatal.value) return <Fatal why={fatal.value} />;
   const l = loading.value;
   return (

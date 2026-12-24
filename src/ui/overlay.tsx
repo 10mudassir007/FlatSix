@@ -89,30 +89,4 @@ export function ResultsPage() {
 }
 const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
-/** On-screen steering and pedals for phones and tablets. */
-export function Touch() {
-  const g = game.value!, t = g.input.touch, pad = useRef<HTMLDivElement>(null);
-  useEffect(() => { t.on = true; return () => { t.on = false; t.steer = t.throttle = t.brake = 0; }; }, []);
-  let from = 0;
-  const steer = (e: PointerEvent, on: boolean) => {
-    t.steer = on ? Math.max(-1, Math.min(1, (from - e.clientX) / (innerWidth * 0.085))) : 0;
-    (pad.current!.firstElementChild as HTMLElement).style.setProperty('--s', String(t.steer));
-  };
-  const pedal = (k: 'throttle' | 'brake' | 'hand') => ({
-    onPointerDown: (e: PointerEvent) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); (e.currentTarget as HTMLElement).classList.add('held'); t[k] = 1; },
-    onPointerUp: (e: PointerEvent) => { (e.currentTarget as HTMLElement).classList.remove('held'); t[k] = 0; },
-    onPointerCancel: (e: PointerEvent) => { (e.currentTarget as HTMLElement).classList.remove('held'); t[k] = 0; },
-  });
-  return (
-    <div class="touch">
-      <div class="wheelpad" ref={pad} onPointerDown={(e) => { from = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); steer(e, true); }} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) steer(e, true); }} onPointerUp={(e) => steer(e, false)} onPointerCancel={(e) => steer(e, false)}><i style={{ '--s': 0 }} /></div>
-      <button class="pedal" style={{ right: '1.6rem' }} {...pedal('throttle')}>Go</button>
-      <button class="pedal" style={{ right: '9rem' }} {...pedal('brake')}>Brake</button>
-      <button class="pedal" style={{ right: '16.4rem', height: '5rem', width: '5.4rem' }} {...pedal('hand')}>Slide</button>
-      <button class="tbtn" style={{ right: '1.2rem' }} aria-label="Pause" onClick={() => g.input.onAction('pause')}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
-      <button class="tbtn" style={{ right: '5.4rem' }} aria-label="Camera" onClick={() => g.input.onAction('camera')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h4l2-3h6l2 3h4v13H3z" /><circle cx="12" cy="13" r="4" /></svg></button>
-    </div>
-  );
-}
-
 export const showing = () => screen.value === 'drive' && !paused.value;

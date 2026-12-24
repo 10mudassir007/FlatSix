@@ -35,6 +35,15 @@ export function props(D: Dress): StartLights {
     stand(D, 1, L - 80, 42, 6, false);
     bridge(D, longStraight(D, 300, L - 300), 2);
     rocks(D, 260); villas(D); lighthouse(D);
+  } else if (def.theme === 'pass') {
+    stand(D, 1, L - 70, 42, 6, false);
+    huts(D); rocks(D, 330); chalets(D, 15);
+  } else if (def.theme === 'loch') {
+    stand(D, 0, L - 70, 42, 6, false);
+    rocks(D, 260); crofts(D);
+  } else if (def.theme === 'redwood') {
+    stand(D, 1, L - 74, 36, 5, false);
+    rocks(D, 90); cabins(D);
   } else if (def.theme === 'sindh') {
     stand(D, 0, L - 74, 48, 5, false);
   } else {
@@ -223,6 +232,7 @@ function boards(D: Dress) {
     const end = j * t.ds, bend = t.k[mod(j + 8, n)]!, side = bend > 0 ? 0 : 1;
     for (const [dist, b] of [[150, BOARD.d150], [100, BOARD.d100], [50, BOARD.d50]] as const) {
       const s = mod(end - dist, L), sg = side ? 1 : -1;
+      if (c.built(Math.floor(s / t.ds) % n)) continue;
       if (Math.abs(t.at(t.k, s)) > 1 / 120) continue;
       const m = D.frame(s, sg * (c.wallAt(s, side as 0 | 1) + (city ? 0.55 : 0.9)), 0, side ? -0.25 : 0.25), k = D.kit(s), y = city ? 2.0 : 1.15;
       k.m.copy(m);
@@ -234,6 +244,7 @@ function boards(D: Dress) {
   for (const side of [0, 1] as const) {
     const sg = side ? 1 : -1;
     for (const [a, b] of runs(n, t.ds, (i) => -t.k[i]! * sg > 1 / 62, 10)) for (let s = a + 2; s < b; s += 9) {
+      if (c.built(Math.floor(s / t.ds) % n)) continue;
       const m = D.frame(s, sg * (c.wallAt(s, side) + (city ? 0.5 : 1.55)), 0, side ? -1.05 : 1.05), k = D.kit(s), y = city ? 1.05 : 1.3;
       k.m.copy(m);
       k.box(0, y, -0.03, 1.1, 1.1, 0.02, STEEL, 'b', [1, 1]);
@@ -275,7 +286,21 @@ function lamps(D: Dress) {
       mast(s, side, straight ? 3.4 : 3.2, 15, 0, 3, [1500, 1480, 1400], 78, 0.55, 2.6);
     }
   } else if (def.theme === 'sindh') return;
-  else for (let s = 20, i = 0; s < L; s += 36, i++) {
+  else if (def.theme === 'pass' || def.theme === 'redwood') {
+    // Lamps at the bends and the start; open country stays dark.
+    let last = -99;
+    for (let s = 0; s < L; s += 4) {
+      const k = t.at(t.k, s), straight = s < 150 || s > L - 170;
+      if ((!straight && Math.abs(k) < 1 / 140) || s - last < 34) continue;
+      last = s;
+      mast(s, straight ? 0 : k > 0 ? 0 : 1, 1.5, 7.8, 2.4, 1, [260, 190, 120], 33, 0.2, 1.1);
+    }
+  } else if (def.theme === 'loch') {
+    for (let s = 20, i = 0; s < L; s += 36, i++) {
+      const at = Math.floor(s / t.ds) % t.n;
+      if (!c.inCave[at]) mast(s, (i % 2) as 0 | 1, c.span[at] ? 0.36 : 1.5, 7.4, 2.1, 1, [205, 175, 135], 31, 0.2, 1);
+    }
+  } else for (let s = 20, i = 0; s < L; s += 36, i++) {
     const hill: 0 | 1 = s > L - 205 || s < 905 ? 1 : (i % 2) as 0 | 1;
     mast(s, hill, 1.5, 6.6, 2.1, 1, [190, 130, 72], 29, 0.2, 1);
   }
@@ -310,7 +335,7 @@ function rocks(D: Dress, count: number) {
     }
     g.computeVertexNormals(); shapes.push(g);
   }
-  const P: Paint[] = (def.theme === 'alpine' ? ['#8f8a80', '#a19c92', '#7c776e'] : ['#b59a78', '#c5ab88', '#9d8464']).map((h) => paint(h, { layer: Layer.Cliff, rough: 0.95 }));
+  const P: Paint[] = (def.theme === 'alpine' || def.theme === 'loch' ? ['#8f8a80', '#a19c92', '#7c776e'] : def.theme === 'pass' ? ['#97826c', '#8a7766', '#a3917d'] : def.theme === 'redwood' ? ['#6f6a5c', '#5f5e52', '#7a7263'] : ['#b59a78', '#c5ab88', '#9d8464']).map((h) => paint(h, { layer: Layer.Cliff, rough: 0.95 }));
   const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
   for (let i = 0, k = 0; i < count && k < count * 12; k++) {
     const s = rng.next() * t.length, sg = rng.chance(0.5) ? 1 : -1, d = c.edgeAt(s, sg > 0 ? 1 : 0) + 1.5 + Math.pow(rng.next(), 2) * 46, w = t.point(s, sg * d);
@@ -356,9 +381,9 @@ function gable(k: Kit, w: number, h: number, d: number, rise: number, over: numb
   for (const s of [-1, 1]) for (const z of [-D2, D2]) k.tube([0, h + rise - 0.1, z], [s * W, y - 0.1, z], 0.12, 0.12, 4, under);
 }
 
-function chalets(D: Dress) {
+function chalets(D: Dress, count = 13) {
   const rng = new Rng(5), lit = paint('#ffcf8a', { glow: 26, rough: 0.2 }), plaster = paint('#e6ddcb', { layer: Layer.Concrete, rough: 0.9 });
-  for (const p of plots(D, 13, 26, 120, 9, 0.3, rng)) {
+  for (const p of plots(D, count, 26, 120, 9, 0.3, rng)) {
     const k = D.kit(p.s); k.m.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z);
     const w = rng.range(8, 11), d = rng.range(9, 13), roof = paint(rng.pick(['#4a3d35', '#5a4a3f', '#3d3936']), { layer: Layer.Slab, rough: 0.85, k: 0.5 });
     gable(k, w, 5.6, d, w * 0.3, 1.4, WOOD, roof, paint('#4b3423'));
@@ -371,6 +396,42 @@ function chalets(D: Dress) {
     k.box(0, 2.9, d / 2 + 0.7, w * 0.9, 0.12, 1.4, WOOD, 'lrftu'); k.box(0, 3, d / 2 + 1.36, w * 0.9, 0.85, 0.06, WOOD, 'fb');
     k.box(w * 0.22, 5, -d * 0.2, 0.8, w * 0.3 + 2, 0.8, plaster);
     const l = D.spot(k.m, 0, 3.4, d / 2 + 2); D.lamp({ x: l.x, y: l.y, z: l.z, r: 15, c: [20, 12.5, 6.5], on: 'night', halo: 0 });
+  }
+}
+
+/** Low white cottages with slate roofs. */
+function crofts(D: Dress) {
+  const rng = new Rng(31), lit = paint('#ffcf8a', { glow: 26, rough: 0.2 }), lime = paint('#e9e6dc', { layer: Layer.Concrete, rough: 0.92, k: 0.4 }), slate = paint('#3f454b', { layer: Layer.Slab, rough: 0.8, k: 0.6 });
+  const { land } = D.w;
+  for (const p of plots(D, 17, 24, 190, 9, 0.3, rng, (x, y, z) => y > 3 && land.offshore(x, z) < -16)) {
+    const k = D.kit(p.s), M = new THREE.Matrix4().makeRotationY(p.yaw + Math.PI / 2).setPosition(p.x, p.y, p.z), w = rng.range(5.5, 6.8), d = rng.range(10, 15), h = rng.chance(0.3) ? 4.6 : 3;
+    k.m.copy(M);
+    gable(k, w, h, d, w * 0.42, 0.25, lime, slate, paint('#8d9094'));
+    for (const z of [-1, 1]) k.box(0, h, z * (d / 2 - 0.5), 1.1, w * 0.42 + 1.2, 0.7, lime);
+    const door = paint(rng.pick(['#8e2a22', '#23507a', '#2f5a3b', '#d8b23c']), { rough: 0.5 });
+    for (const sd of [-1, 1]) for (let q = -d / 2 + 1.6, i = 0; q < d / 2 - 1; q += 2.4, i++) {
+      const mid = i === Math.round(d / 4.8) - 1 && sd > 0;
+      k.box(sd * (w / 2 + 0.03), mid ? 0 : 1, q, 0.07, mid ? 2.05 : 1.1, mid ? 0.95 : 0.9, mid ? door : rng.chance(0.6) ? lit : GLASS, sd > 0 ? 'rfbt' : 'lfbt', [1, 1]);
+      if (h > 4) k.box(sd * (w / 2 + 0.03), 3.1, q, 0.07, 0.9, 0.8, rng.chance(0.4) ? lit : GLASS, sd > 0 ? 'rfbt' : 'lfbt', [1, 1]);
+    }
+    if (rng.chance(0.6)) { k.m.copy(M).multiply(new THREE.Matrix4().makeTranslation(w * 0.9 + 1, 0, -d * 0.2)); gable(k, 3.6, 2.3, 5, 1.3, 0.15, paint('#8c857a', { layer: Layer.Slab, rough: 0.95, k: 0.6 }), slate, paint('#777')); }
+    const l = D.spot(M, w / 2 + 2, 2.6, 0); D.lamp({ x: l.x, y: l.y, z: l.z, r: 14, c: [18, 11.5, 6], on: 'night', halo: 0 });
+  }
+}
+
+/** Log cabins between the trunks. */
+function cabins(D: Dress) {
+  const rng = new Rng(57), lit = paint('#ffc57a', { glow: 30, rough: 0.2 }), log = paint('#6a4a33', { layer: Layer.OldAsphalt, rough: 0.9, k: 0.3 }), roof = paint('#36402f', { layer: Layer.Slab, rough: 0.9, k: 0.6 });
+  for (const p of plots(D, 9, 20, 60, 8, 0.35, rng)) {
+    const k = D.kit(p.s); k.m.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z);
+    const w = rng.range(7, 9), d = rng.range(8, 10);
+    gable(k, w, 3.4, d, w * 0.38, 0.9, log, roof, paint('#3f2c1f'));
+    for (let y = 0.35; y < 3.3; y += 0.34) for (const x of [-1, 1]) k.box(x * (w / 2 + 0.03), y, 0, 0.1, 0.05, d, paint('#3f2c1f'), x > 0 ? 'r' : 'l', [1, 1]);
+    k.box(0, 0, d / 2 + 1.1, w, 0.35, 2.2, log); for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) k.box(x, 0.3, d / 2 + 2, 0.2, 2.7, 0.2, log, 'lrfb');
+    k.quad([-w / 2 - 0.3, 2.95, d / 2 + 2.5], [w / 2 + 0.3, 2.95, d / 2 + 2.5], [w / 2 + 0.3, 3.5, d / 2], [-w / 2 - 0.3, 3.5, d / 2], roof);
+    k.box(-w * 0.27, 1.2, d / 2 + 0.05, 1.5, 1.2, 0.08, lit, 'f', [1, 1]); k.box(w * 0.27, 1.2, d / 2 + 0.05, 1.5, 1.2, 0.08, rng.chance(0.5) ? lit : GLASS, 'f', [1, 1]); k.box(0, 0.35, d / 2 + 0.05, 1, 2.1, 0.08, paint('#4a2f1f'), 'f', [1, 1]);
+    k.box(w * 0.3, 3.4, -d * 0.2, 0.9, w * 0.38 + 1, 0.9, paint('#8a7f71', { layer: Layer.Slab, k: 0.6 }));
+    const l = D.spot(k.m, 0, 2.7, d / 2 + 1.6); D.lamp({ x: l.x, y: l.y, z: l.z, r: 16, c: [24, 14, 6.5], on: 'night', halo: 0.7 });
   }
 }
 

@@ -8,6 +8,8 @@ import { Bit, Debris } from './debris';
 import { G } from './globals';
 import type { Stage } from './stage';
 
+/** Weather inside a tunnel. */
+const DRY = new THREE.Vector4();
 const PARS = FS_PARS.replace('varying vec3 vWPos;', '');
 /** Marks what is drawn as moving on its own, by lowering the picture's alpha, so frame blending does not wipe it out. */
 const LIVE = { blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
@@ -95,6 +97,7 @@ void main() {
 	float wd = 0.0022 + 0.0016 * iR.w, mn = d * uPx * 0.62; vA *= min( 1.0, wd / mn ); wd = max( wd, mn );
 	w += ax * ( position.y - 0.5 ) + bx * position.x * wd;`}
 	vA *= 1.0 - uHide;
+	if ( caveAt( w ) > 0.0 ) vA = 0.0;
 	vWPos = w; vQ = vec2( position.x, position.y * 2.0 - 1.0 );
 	vL = puffLight( w );
 	gl_Position = vA > 0.002 ? projectionMatrix * viewMatrix * vec4( w, 1.0 ) : vec4( 2.0, 2.0, 2.0, 1.0 );
@@ -428,6 +431,8 @@ export class Effects {
   onThunder: (dist: number) => void = () => {};
   /** height of the road at a point, or null away from it */
   ground: (x: number, z: number) => number | null = () => null;
+  /** 0..1 how sheltered a spot is from rain and snow */
+  cover: (x: number, z: number) => number = () => 0;
   /** colour of loose dirt beside this track */
   dirt: readonly [number, number, number] = [0.42, 0.34, 0.24];
 
@@ -460,14 +465,14 @@ export class Effects {
     this.rain.update(dt, wx.z, cam, this.vel, this.wind, stage.post.height, hero.matrix);
     this.snow.update(dt, stage.env?.snowfall ?? 0, cam, this.vel, this.wind, stage.post.height, hero.matrix);
     cam.getWorldDirection(this.fwd); this.fwd.y = 0; this.fwd.normalize();
-    this.splash.update(dt, wx.z * smooth(26, 8, this.vel.length() * 0.6), this.cam, this.fwd, this.ground);
+    this.splash.update(dt, wx.z * (1 - this.cover(this.cam.x, this.cam.z)) * smooth(26, 8, this.vel.length() * 0.6), this.cam, this.fwd, this.ground);
     this.contact.update(poses, 0.92 - 0.2 * sat(stage.env?.sunPower ?? 0) * (1 - night));
-    if (dt > 0) for (const c of cars) this.car(c, dt, wx);
+    if (dt > 0) for (const c of cars) this.car(c, dt, this.cover(c.sim.px, c.sim.pz) > 0.5 ? DRY : wx);
     this.skids.flush();
     this.debris.update(dt, this.wind, this.ground);
     this.puffs.update(dt, this.cam, this.wind, this.ground);
     this.storm(dt, wx.z);
-    stage.post.lensRain = inside ? 0 : wx.z * 0.32 * smooth(0.3, 1, wx.z);
+    stage.post.lensRain = inside ? 0 : (1 - this.cover(this.cam.x, this.cam.z)) * wx.z * 0.32 * smooth(0.3, 1, wx.z);
   }
 
   /** Everything that flies off when a car hits something at `v` m/s. (nx, nz) points into the car. */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { coarse, onView, view } from '../ui/view';
 import { clamp, damp, loopDelta, mod, sat, smooth } from '../core/math';
 import { CarFleet, CarPose, loadCarAssets, type CarAssets } from '../gfx/car';
 import { Effects, type FxCar } from '../gfx/fx';
@@ -80,9 +81,7 @@ export class Game {
     this.wire(this.me);
     stage.post.fade = 1;
     this.input.onAction = (a) => this.action(a);
-    const fit = () => { stage.resize(innerWidth, innerHeight); this.reframe(); };
-    addEventListener('resize', fit);
-    fit();
+    onView(() => { stage.resize(view.w, view.h); this.reframe(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && screen.value === 'drive') this.pause(true);
     });
@@ -152,7 +151,8 @@ export class Game {
     this.world.setEnv(e);
     this.cond = { course: this.course, grip: e.grip, offGrip: e.grip, loose: e.snow, slick: slickness(e) };
     this.fx.reset();
-    this.fx.dirt = this.world.def.theme === 'coast' ? [0.5, 0.4, 0.27] : this.world.def.theme === 'sindh' ? [0.58, 0.45, 0.28] : this.world.def.theme === 'city' ? [0.4, 0.39, 0.37] : [0.4, 0.34, 0.25];
+    this.fx.cover = (x, z) => this.world.land.under(x, z);
+    this.fx.dirt = this.world.def.theme === 'redwood' ? [0.3, 0.2, 0.13] : this.world.def.theme === 'coast' ? [0.5, 0.4, 0.27] : this.world.def.theme === 'sindh' ? [0.58, 0.45, 0.28] : this.world.def.theme === 'city' ? [0.4, 0.39, 0.37] : [0.4, 0.34, 0.25];
     this.headlights = e.headlights;
     for (const r of this.racers) if (r.ai) r.ai.setProfile(this.profileFor(r));
     this.plan();
@@ -318,7 +318,7 @@ export class Game {
     hudOn.value = true;
     if (this.phase === 'intro' && settings.value.films) this.film.start(() => this.toLights());
     if (setup.mode === 'trial') say('Out lap', 'The clock starts at the line', undefined, 3);
-    if (setup.mode === 'free') say('Free drive', 'N changes the weather, C the camera', undefined, 4);
+    if (setup.mode === 'free') say('Free drive', coarse ? 'Change weather and camera at the top right' : 'N changes the weather, C the camera', undefined, 4);
   }
 
   slot(i: number) {
@@ -394,7 +394,7 @@ export class Game {
   frameShift = 0;
   reframe() {
     if (!this.rig) return;
-    this.rig.offset(this.phase === 'menu' ? this.frameShift : 0, 0, innerWidth, innerHeight);
+    this.rig.offset(this.phase === 'menu' ? this.frameShift : 0, 0, view.w, view.h);
   }
 
   // ---- loop ----------------------------------------------------------------

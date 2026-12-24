@@ -20,6 +20,17 @@ uniform vec4 uCloud;
 uniform float uNight;
 uniform float uCyber;
 uniform float uFlash;
+uniform vec4 uCaveA, uCaveB, uCaveC;
+// The weather at this spot: uWx, but dry under a roof.
+vec4 gWx;
+
+/** Metres into the tunnel from its nearer end, negative outside it. */
+float caveAt( vec3 p ) {
+	if ( uCaveA.w < 0.5 ) return - 1e3;
+	vec2 v = p.xz - uCaveA.xy;
+	float r = length( v ), a = atan( uCaveB.x * v.y - uCaveB.y * v.x, dot( uCaveB.xy, v ) );
+	return min( ( uCaveB.z - abs( a ) ) * uCaveA.z, abs( r - uCaveA.z ) < uCaveA.w && p.y < uCaveB.w ? 1e3 : - 1e3 );
+}
 
 vec3 fogColorAt( vec3 d ) {
 	vec3 c = texture2D( uHorizon, vec2( atan( d.z, d.x ) * 0.15915494 + 0.5, 0.5 ) ).rgb * uFogTint * uFogQ.w;
@@ -39,7 +50,9 @@ float fogAmount( vec3 toP, float t ) {
 vec3 applyFog( vec3 col, vec3 wp ) {
 	vec3 d = wp - cameraPosition;
 	float t = length( d );
-	return mix( col, fogColorAt( d / t ), fogAmount( d, t ) );
+	float f = fogAmount( d, t );
+	if ( uCaveC.w > 0.0 && caveAt( wp ) > 0.0 ) f *= 1.0 - 0.9 * uCaveC.w;
+	return mix( col, fogColorAt( d / t ), f );
 }
 
 float cloudShade( vec3 wp ) {
@@ -112,6 +125,24 @@ float beam( vec2 a ) {
 
 C.fs_local_lights = /* glsl */ `
 #if defined( FSX ) && defined( RE_Direct )
+if ( uCaveA.w > 0.5 ) {
+	float cv = caveAt( vWPos );
+	if ( cv > - 26.0 ) {
+		// Two rows of lamps along the roof, close enough together to act as strips of light.
+		vec2 v = vWPos.xz - uCaveA.xy; float r = length( v ); vec2 rd = v / r;
+		float along = atan( uCaveB.x * v.y - uCaveB.y * v.x, dot( uCaveB.xy, v ) ) * uCaveA.z;
+		float win = smoothstep( - 26.0, 6.0, cv ), beat = 0.78 + 0.22 * cos( along * 1.3963 );
+		for ( int i = 0; i < 2; i ++ ) {
+			vec2 L = vec2( ( i == 0 ? - 6.2 : 6.2 ) - ( r - uCaveA.z ), uCaveB.w - 2.3 - vWPos.y );
+			float d2 = dot( L, L ) + 0.4;
+			vec3 Ln = normalize( vec3( rd.x * L.x, L.y, rd.y * L.x ) );
+			directLight.direction = ( viewMatrix * vec4( Ln, 0.0 ) ).xyz;
+			directLight.color = uCaveC.rgb * ( win * beat / sqrt( d2 ) );
+			directLight.visible = true;
+			RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		}
+	}
+}
 if ( uGridOn > 0.5 ) {
 	vec2 gc = ( vWPos.xz - uGridP.xy ) * uGridP.z;
 	if ( gc.x > 0.0 && gc.y > 0.0 && gc.x < uGridP.w && gc.y < uGridP.w ) {
@@ -187,7 +218,7 @@ for ( int i = 0; i < uCLn; i ++ ) {
 		reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * 0.08;
 	}
 }
-if ( uFlash > 0.001 ) {
+if ( uFlash > 0.001 && caveAt( vWPos ) < 4.0 ) {
 	directLight.direction = ( viewMatrix * vec4( normalize( vec3( 0.35, 0.85, - 0.4 ) ), 0.0 ) ).xyz;
 	directLight.color = vec3( 0.75, 0.82, 1.0 ) * uFlash * 2.4;
 	directLight.visible = true;
@@ -202,7 +233,7 @@ C.fs_weather = /* glsl */ `
 {
 	vec3 fsN = transformNormalByInverseViewMatrix( normal, viewMatrix );
 	#ifdef WX_WET
-	float fsWet = uWx.x * float( WX_WET );
+	float fsWet = gWx.x * float( WX_WET );
 	if ( fsWet > 0.001 ) {
 		float por = saturate( ( roughnessFactor - 0.45 ) * 2.2 ) * ( 1.0 - metalnessFactor );
 		diffuseColor.rgb *= 1.0 - fsWet * por * 0.5;
@@ -210,7 +241,7 @@ C.fs_weather = /* glsl */ `
 	}
 	#endif
 	#ifdef WX_SNOW
-	float fsCover = uWx.w * float( WX_SNOW );
+	float fsCover = gWx.w * float( WX_SNOW );
 	if ( fsCover > 0.001 ) {
 		float nz = texture2D( uNoise, vWPos.xz * 0.21 ).b * 0.6 + texture2D( uNoise, vWPos.xz * 0.93 ).g * 0.4;
 		float s = smoothstep( 0.42, 0.78, fsN.y + ( nz - 0.5 ) * 0.45 ) * fsCover;
@@ -241,11 +272,29 @@ export function installChunks(opts: { cascades: number; gridTexels: number }) {
   const call = src.indexOf(sunCall, at);
   if (at < 0 || call < 0) throw new Error('three.js light shader changed: sun light call not found');
   C.lights_fragment_begin =
-    src.slice(0, call) + '#ifdef FSX\n\t\tdirectLight.color *= cloudShade( vWPos );\n\t\t#endif\n\t\t' + src.slice(call);
+    src.slice(0, call) + '#ifdef FSX\n\t\tdirectLight.color *= cloudShade( vWPos ) * smoothstep( 9.0, 1.0, caveAt( vWPos ) );\n\t\t#endif\n\t\t' + src.slice(call);
   const rect = C.lights_fragment_begin.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )');
   if (rect < 0) throw new Error('three.js light shader changed: area light block not found');
   C.lights_fragment_begin =
     C.lights_fragment_begin.slice(0, rect) + '#include <fs_local_lights>\n\n' + C.lights_fragment_begin.slice(rect);
+
+  // Daylight reaches only a little way into a tunnel; past that the walls light each other.
+  C.aomap_fragment += /* glsl */ `
+#ifdef FSX
+if ( uCaveA.w > 0.5 ) {
+	float cv = caveAt( vWPos );
+	if ( cv > 0.0 ) {
+		float day = exp( - cv / 13.0 );
+		reflectedLight.indirectDiffuse *= day;
+		#ifndef DYN_CUBE
+		reflectedLight.indirectSpecular *= day;
+		#endif
+		reflectedLight.indirectDiffuse += material.diffuseContribution * uCaveC.rgb * 0.055;
+		reflectedLight.indirectSpecular += material.specularColor * uCaveC.rgb * 0.02 * ( 1.0 - 0.6 * material.roughness );
+	}
+}
+#endif
+`;
 
   // Cars can swap the static sky reflection for a live cube map of the track.
   C.envmap_physical_pars_fragment =
@@ -301,6 +350,8 @@ export interface PatchOpts {
   /** how strongly rain and snow affect this surface, 0 to disable */
   wet?: number;
   snow?: number;
+  /** moves in and out of shelter, so it stays wet under a roof */
+  mobile?: boolean;
 }
 
 const inject = (src: string, anchor: string, code: string | undefined, before = false) => {
@@ -323,15 +374,16 @@ export function patch<T extends THREE.MeshStandardMaterial>(mat: T, o: PatchOpts
     v = inject(v, '#include <beginnormal_vertex>', o.vNormal);
     v = inject(v, '#include <begin_vertex>', o.vPos);
     v = inject(v, '#include <fog_vertex>', o.vEnd);
-    f = inject(f, '#include <fog_pars_fragment>', o.fPars);
+    const dry = (c: string | undefined) => c?.replace(/\buWx\b/g, 'gWx');
+    f = inject(f, '#include <fog_pars_fragment>', dry(o.fPars));
     f = f.replace('#include <map_fragment>', C.map_fragment!.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, uMip )'));
-    f = inject(f, '#include <color_fragment>', o.fColor);
-    f = inject(f, '#include <metalnessmap_fragment>', o.fSurface);
-    f = inject(f, '#include <normal_fragment_maps>', o.fNormal);
-    f = inject(f, '#include <emissivemap_fragment>', `${o.fEmissive ?? ''}\n#include <fs_weather>`);
-    f = inject(f, '#include <lights_physical_fragment>', o.fMaterial);
-    f = inject(f, '#include <aomap_fragment>', o.fLit);
-    f = inject(f, '#include <opaque_fragment>', o.fEnd, true);
+    f = inject(f, '#include <color_fragment>', `gWx = uWx${o.mobile ? '' : ' * ( 1.0 - smoothstep( - 1.0, 5.0, caveAt( vWPos ) ) )'};\n${dry(o.fColor) ?? ''}`);
+    f = inject(f, '#include <metalnessmap_fragment>', dry(o.fSurface));
+    f = inject(f, '#include <normal_fragment_maps>', dry(o.fNormal));
+    f = inject(f, '#include <emissivemap_fragment>', `${dry(o.fEmissive) ?? ''}\n#include <fs_weather>`);
+    f = inject(f, '#include <lights_physical_fragment>', dry(o.fMaterial));
+    f = inject(f, '#include <aomap_fragment>', dry(o.fLit));
+    f = inject(f, '#include <opaque_fragment>', dry(o.fEnd), true);
     f = inject(f, '#include <lights_physical_pars_fragment>', o.fLights);
     s.vertexShader = v;
     s.fragmentShader = f;

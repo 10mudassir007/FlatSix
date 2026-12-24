@@ -16,7 +16,8 @@ describe.each(TRACK_ORDER)('course %s', (id) => {
   });
   it('has kerbs on some corners but not everywhere', () => {
     const share = [...c.kerb[0], ...c.kerb[1]].filter((v) => v > 0).length / (2 * t.n);
-    expect(share).toBeGreaterThan(0.05);
+    // Bridges and the tunnel have none.
+    expect(share).toBeGreaterThan(id === 'strait' ? 0.02 : 0.05);
     expect(share).toBeLessThan(0.5);
   });
   it('is free of steps a wheel could trip over', () => {

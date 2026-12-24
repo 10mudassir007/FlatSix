@@ -6,6 +6,8 @@ import { SKILLS } from '../game/rivals';
 import { ENV_ORDER, ENVS } from '../world/environments';
 import { TRACK_ORDER, TRACKS } from '../world/tracks';
 import { Back, game, Opt, Seg, shape, Slide, Stepper, Toggle } from './bits';
+import { askTilt } from './touch';
+import { at, coarse, view } from './view';
 
 type Page = 'home' | ModeId | 'garage' | 'settings';
 export const page = signal<Page>('home');
@@ -17,7 +19,7 @@ export function Menu() {
     const g = game.value;
     if (!g) return;
     // The car moves over to stay clear of the panel.
-    g.frameShift = innerWidth > innerHeight ? (p === 'home' ? 0.15 : 0.21) : 0;
+    g.frameShift = view.w > view.h ? (p === 'home' ? 0.15 : 0.21) : 0;
     g.reframe();
     const o = g.rig.orbit;
     if (p === 'garage') Object.assign(o, { dist: 6.1, pitch: 0.17, height: 0.55, drift: true });
@@ -138,12 +140,13 @@ function Garage() {
   useEffect(() => {
     // Drag anywhere on the picture to walk around the car.
     const gl = document.getElementById('gl')!;
-    const down = (e: PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY }; g.rig.orbit.drift = false; };
+    const down = (e: PointerEvent) => { const [x, y] = at(e); drag.current = { x, y }; g.rig.orbit.drift = false; };
     const move = (e: PointerEvent) => {
       if (!drag.current) return;
-      g.rig.orbit.yaw -= (e.clientX - drag.current.x) * 0.007;
-      g.rig.orbit.pitch = Math.min(0.75, Math.max(0.02, g.rig.orbit.pitch + (e.clientY - drag.current.y) * 0.005));
-      drag.current = { x: e.clientX, y: e.clientY };
+      const [x, y] = at(e);
+      g.rig.orbit.yaw -= (x - drag.current.x) * 0.007;
+      g.rig.orbit.pitch = Math.min(0.75, Math.max(0.02, g.rig.orbit.pitch + (y - drag.current.y) * 0.005));
+      drag.current = { x, y };
     };
     const up = () => (drag.current = null);
     const zoom = (e: WheelEvent) => (g.rig.orbit.dist = Math.min(9, Math.max(3.6, g.rig.orbit.dist * (1 + e.deltaY * 0.0008))));
@@ -193,6 +196,17 @@ export function SettingsPage({ back }: { back: () => void }) {
     <div class="sheet">
       <header><Back to={back} /><h2>Settings</h2></header>
       <div class="scroll">
+        {coarse && (
+          <section class="group">
+            <h3>Touch controls</h3>
+            <Opt name="Steering" note={{ stick: 'Slide your thumb left or right anywhere on that side', buttons: 'Two arrows to hold', tilt: 'Turn the phone like a wheel' }[s.touchSteer]}>
+              <Seg label="Steering" value={s.touchSteer} options={[['stick', 'Wheel'], ['buttons', 'Arrows'], ['tilt', 'Tilt']]} onPick={(v) => { if (v === 'tilt') void askTilt(); set('touchSteer', v); }} />
+            </Opt>
+            <Opt name="Automatic throttle" note="The car accelerates by itself. You steer and brake."><Toggle label="Automatic throttle" on={s.autoGas} onPick={(v) => set('autoGas', v)} /></Opt>
+            <Opt name="Pedals on the left"><Toggle label="Pedals on the left" on={s.touchSwap} onPick={(v) => set('touchSwap', v)} /></Opt>
+            <Opt name="Vibration"><Toggle label="Vibration" on={s.haptics} onPick={(v) => set('haptics', v)} /></Opt>
+          </section>
+        )}
         <section class="group">
           <h3>Picture</h3>
           <Opt name="Quality" note={s.quality === 'auto' ? `Auto picked ${used?.toLowerCase()}. Changing this reloads the game.` : 'Changing this reloads the game.'}>
@@ -215,7 +229,7 @@ export function SettingsPage({ back }: { back: () => void }) {
           </Opt>
           <Opt name="Anti-lock brakes"><Toggle label="Anti-lock brakes" on={s.abs} onPick={(v) => set('abs', v)} /></Opt>
           <Opt name="Traction control"><Toggle label="Traction control" on={s.traction} onPick={(v) => set('traction', v)} /></Opt>
-          <Opt name="Automatic gears" note="Off: E and Q, or A and X on a pad"><Toggle label="Automatic gears" on={s.autoShift} onPick={(v) => set('autoShift', v)} /></Opt>
+          <Opt name="Automatic gears" note={coarse ? 'Off: shift with + and −' : 'Off: E and Q, or A and X on a pad'}><Toggle label="Automatic gears" on={s.autoShift} onPick={(v) => set('autoShift', v)} /></Opt>
           <Opt name="Stability help"><Slide label="Stability help" value={s.stability} onPick={(v) => set('stability', v)} /></Opt>
           <Opt name="Countersteer help" note="How much the wheel catches slides for you"><Slide label="Countersteer help" value={s.steerHelp} onPick={(v) => set('steerHelp', v)} /></Opt>
           <Opt name="Steering sensitivity"><Slide label="Steering sensitivity" value={s.sensitivity} min={0.5} max={1.5} onPick={(v) => set('sensitivity', v)} /></Opt>
@@ -232,7 +246,7 @@ export function SettingsPage({ back }: { back: () => void }) {
           <Opt name="Track map"><Toggle label="Track map" on={s.showMap} onPick={(v) => set('showMap', v)} /></Opt>
           <Opt name="Frame rate"><Toggle label="Frame rate" on={s.showFps} onPick={(v) => set('showFps', v)} /></Opt>
         </section>
-        <section class="group"><h3>Keys</h3><div class="keys">{KEYS.map(([k, n]) => [<kbd key={k}>{k}</kbd>, <span key={n}>{n}</span>])}</div></section>
+        {!coarse && <section class="group"><h3>Keys</h3><div class="keys">{KEYS.map(([k, n]) => [<kbd key={k}>{k}</kbd>, <span key={n}>{n}</span>])}</div></section>}
         <button class="btn" onClick={() => { const q = settings.value.quality; settings.value = { ...DEFAULTS, quality: q }; }}>Reset to defaults</button>
       </div>
     </div>

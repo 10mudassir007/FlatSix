@@ -104,6 +104,8 @@ export function buildTrackMesh(c: Course, land: Land): TrackChunk[] {
       };
       road.row([-1, -0.5, 0, 0.5, 1].map((f) => ({ ...at(f * w), a: { aRoad: [f * w, s, c.line[j]!, w], aHeat: [heat.brake[j]!, heat.load[j]!, heat.limit[j]! / 80, 0] } })));
       for (const side of [0, 1] as const) {
+        // Bridges and the tunnel have their own floor.
+        if (c.built(j) && c.built(mod(j - 1, t.n)) && c.built(mod(j + 1, t.n))) { (side ? vergeR : vergeL).cut(); continue; }
         const sg = side ? 1 : -1, W = c.wall[side][j]! + c.back[side][j]!, e = w + 1.2, trap = c.trap[side][j]!;
         const ds = [w - 0.03, w + 0.13, w + 0.62, e, e + (W - e) * 0.34, e + (W - e) * 0.67, W];
         const row = ds.map((a) => {

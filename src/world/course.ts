@@ -1,6 +1,7 @@
 import { clamp, mod, noise2, Rng, sat, smooth } from '../core/math';
 import { blurLoop, lineCurvature, racingLine, Track, type TrackQuery } from './track';
 import type { TrackDef } from './tracks';
+import { lochShore } from './waters';
 
 /** What a tyre is standing on. */
 export const enum Surf {
@@ -25,7 +26,7 @@ export const KERB_W = 1.05;
 
 /** What stands beside the road within reach of a car. */
 export const enum Solid {
-  Fir, Oak, Palm, Pole, OldTree, Car, Rickshaw,
+  Fir, Oak, Palm, Pole, OldTree, Car, Rickshaw, Redwood,
 }
 /** Something upright that a car can hit, treated as a post of radius `r`. */
 export interface Post {
@@ -40,7 +41,11 @@ export interface Post {
   /** false for the extra posts that fill out something long, such as a parked car */
   draw: boolean;
 }
-const TRUNK: Record<Solid, number> = { [Solid.Fir]: 0.34, [Solid.Oak]: 0.36, [Solid.Palm]: 0.3, [Solid.Pole]: 0.17, [Solid.OldTree]: 0.52, [Solid.Car]: 0.86, [Solid.Rickshaw]: 0.72 };
+const TRUNK: Record<Solid, number> = { [Solid.Fir]: 0.34, [Solid.Oak]: 0.36, [Solid.Palm]: 0.3, [Solid.Pole]: 0.17, [Solid.OldTree]: 0.52, [Solid.Car]: 0.86, [Solid.Rickshaw]: 0.72, [Solid.Redwood]: 1.05 };
+/** A stretch of road under a hill: part of a circle, so a shader can tell what is inside it. */
+export interface Cave { cx: number; cz: number; r: number; /** direction from the centre to the middle of the tunnel */ dx: number; dz: number; /** half the angle it covers */ half: number; s0: number; s1: number }
+/** Height of the tunnel's roof above the road. */
+export const CAVE_H = 7.6;
 /** What the roadside looks like, on the road with separate carriageways. */
 export type Zone = '' | 'open' | 'wall' | 'shops' | 'dip' | 'loop';
 
@@ -67,6 +72,15 @@ export class Course {
   /** sample beside this one on the other carriageway, -1 where there is none */
   readonly twin: Int32Array;
   readonly zone: Zone[] = [];
+  /** 1, 2..: which bridge this sample is on, 0 for solid ground */
+  readonly span: Uint8Array;
+  /** 1 inside the tunnel */
+  readonly inCave: Uint8Array;
+  readonly cave: Cave | null = null;
+  /** 0..1 how far the road is cut into the hill on its left */
+  readonly cut: Float32Array;
+  /** 0..1 how much the ground beside the road follows it; 0 next to bridges and the tunnel */
+  readonly tie: Float32Array;
   readonly posts: Post[] = [];
   private cells = new Map<number, Post[]>();
 
@@ -78,6 +92,9 @@ export class Course {
     const f = () => [new Float32Array(n), new Float32Array(n)] as [Float32Array, Float32Array];
     this.wall = f(); this.kerb = f(); this.rise = f(); this.trap = f(); this.back = f();
     this.twin = new Int32Array(n).fill(-1);
+    this.span = new Uint8Array(n); this.inCave = new Uint8Array(n); this.cut = new Float32Array(n); this.tie = new Float32Array(n).fill(1);
+    if (def.theme === 'loch') { this.placeSpans(); this.cave = this.placeCave(1405, 1655); }
+    if (def.theme === 'pass') for (let i = 0; i < n; i++) { const s = i * t.ds; this.cut[i] = smooth(2990, 3080, s) * (1 - smooth(3690, 3790, s)); }
     if (def.theme === 'sindh') this.placeZones();
     this.placeKerbs();
     this.placeWalls();
@@ -106,6 +123,45 @@ export class Course {
     }
   }
 
+  /** Bridges wherever the ground falls well below the road. */
+  private placeSpans() {
+    const { t, def, span, tie } = this, n = t.n, p = { x: 0, y: 0, z: 0 }, low = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      let gap = Infinity;
+      for (const d of [-9, 0, 9]) { t.point(i * t.ds, d, p); gap = Math.min(gap, t.y[i]! - lochShore(p.x, p.z, def.seed)); }
+      if (gap > 2.4) low[i] = 1;
+    }
+    let id = 0;
+    for (let i = 1; i < n; i++) {
+      if (!low[i] || low[i - 1]) continue;
+      let j = i, last = i;
+      while (j < n && j - last < 14) { if (low[j]) last = j; j++; }
+      if ((last - i) * t.ds < 60) continue;
+      id++;
+      for (let k = i; k <= last; k++) { span[k] = id; low[k] = 1; }
+      i = last;
+    }
+    for (let i = 0; i < n; i++) if (span[i]) for (let k = -12; k <= 12; k++) { const j = mod(i + k, n); tie[j] = Math.min(tie[j]!, Math.abs(k) / 12); }
+  }
+
+  /** A tunnel between two distances, with the circle that best fits it. */
+  private placeCave(s0: number, s1: number): Cave {
+    const { t, tie } = this, i0 = Math.round(s0 / t.ds), i1 = Math.round(s1 / t.ds), m = (i0 + i1) >> 1;
+    // Circle through both ends and the middle.
+    const ax = t.x[i0]!, az = t.z[i0]!, bx = t.x[m]!, bz = t.z[m]!, cx = t.x[i1]!, cz = t.z[i1]!;
+    const D = 2 * (ax * (bz - cz) + bx * (cz - az) + cx * (az - bz)), A = ax * ax + az * az, B = bx * bx + bz * bz, C = cx * cx + cz * cz;
+    const ox = (A * (bz - cz) + B * (cz - az) + C * (az - bz)) / D, oz = (A * (cx - bx) + B * (ax - cx) + C * (bx - ax)) / D, r = Math.hypot(ax - ox, az - oz);
+    const dx = (bx - ox) / r, dz = (bz - oz) / r, half = Math.acos(clamp(((ax - ox) * dx + (az - oz) * dz) / r, -1, 1));
+    for (let i = i0; i <= i1; i++) this.inCave[i] = 1;
+    for (let i = i0 - 10; i <= i1 + 10; i++) tie[i] = Math.min(tie[i]!, i < i0 ? (i0 - i) / 10 : i > i1 ? (i - i1) / 10 : 0);
+    return { cx: ox, cz: oz, r, dx, dz, half, s0: i0 * t.ds, s1: i1 * t.ds };
+  }
+
+  /** On a bridge or in the tunnel, where there is no verge. */
+  built(i: number) {
+    return this.span[i]! > 0 || this.inCave[i]! > 0;
+  }
+
   private placeKerbs() {
     const { t, line } = this, n = t.n;
     for (const side of [0, 1] as const) {
@@ -114,7 +170,7 @@ export class Course {
         // Kerbs go where the racing line runs up against the edge of a real corner.
         let bend = 0;
         for (let j = -12; j <= 12; j += 3) bend = Math.max(bend, Math.abs(t.k[mod(i + j, n)]!));
-        if (line[i]! * sg > t.w[i]! - 2.3 && bend > 1 / 170) k[i] = 1;
+        if (line[i]! * sg > t.w[i]! - 2.3 && bend > 1 / 170 && !this.built(i)) k[i] = 1;
       }
       // Join near misses and drop slivers.
       for (const [val, len] of [[0, 9], [1, 7]] as const) {
@@ -133,8 +189,8 @@ export class Course {
 
   private placeWalls() {
     const { t, def } = this, n = t.n;
-    const base = def.theme === 'city' ? 1.15 : def.theme === 'coast' ? 2.3 : 4.6;
-    const run = def.theme === 'city' ? 3.4 : def.theme === 'coast' ? 5 : 9.5;
+    const base = { city: 1.15, coast: 2.3, pass: 3.1, loch: 2.6, redwood: 3.6, alpine: 4.6, sindh: 0 }[def.theme];
+    const run = { city: 3.4, coast: 5, pass: 6.5, loch: 5, redwood: 6, alpine: 9.5, sindh: 0 }[def.theme], traps = def.theme === 'alpine' || def.theme === 'coast';
     if (def.theme === 'sindh') return this.placeSides();
     const wide = this.woods();
     for (const side of [0, 1] as const) {
@@ -147,9 +203,12 @@ export class Course {
           out = Math.max(out, k * (1 - Math.abs(j + 12) / 40));
         }
         const o = smooth(1 / 190, 1 / 45, out);
-        trap[i] = def.theme === 'city' ? 0 : o;
+        trap[i] = traps ? o : 0;
         w[i] = t.w[i]! + base + run * o + (def.theme === 'city' ? 0 : (noise2(i * 0.02, side * 9, def.seed) - 0.3) * 2.2);
         w[i] = w[i]! + 6.5 * wide[side][i]!;
+        // The rock face comes close to the road.
+        if (!side) w[i] = w[i]! + (t.w[i]! + 2.5 - w[i]!) * this.cut[i]!;
+        if (this.built(i)) w[i] = t.w[i]! + 1.05;
       }
       blurLoop(w, 9, 2);
       blurLoop(trap, 6, 2);
@@ -162,6 +221,7 @@ export class Course {
       }
       blurLoop(w, 3, 1);
       this.back[side].fill(BEHIND);
+      for (let i = 0; i < n; i++) if (this.built(i)) { w[i] = t.w[i]! + 1.05; this.back[side][i] = 0.5; }
     }
   }
 
@@ -176,7 +236,7 @@ export class Course {
         let bend = 0;
         for (let j = -45; j <= 24; j += 3) bend = Math.max(bend, Math.abs(t.k[mod(i + j, n)]!));
         const s = i * t.ds, clear = s > 230 && s < t.length - 380, sea = def.theme === 'coast' && side === 0 && (s < 960 || s > t.length - 260);
-        o[i] = clear && !sea && bend < 1 / 95 && noise2(i * 0.011, 5 + side * 7, def.seed) > 0.34 ? 1 : 0;
+        o[i] = clear && !sea && this.tie[i]! >= 1 && !(side === 0 && this.cut[i]! > 0) && bend < 1 / 95 && noise2(i * 0.011, 5 + side * 7, def.seed) > (def.theme === 'pass' ? 0.72 : def.theme === 'loch' ? 0.7 : def.theme === 'redwood' ? 0.16 : 0.34) ? 1 : 0;
       }
       blurLoop(o, 8, 2);
     }
@@ -245,8 +305,9 @@ export class Course {
         if (s < next || wide[side][i]! < 0.75) continue;
         const w = t.w[i]!, W = this.wall[side][i]!, lo = w + 5, hi = W - 1.1;
         if (hi < lo) continue;
-        put(def.theme === 'alpine' ? Solid.Fir : Solid.Oak, s, (side ? 1 : -1) * (lo + (hi - lo) * rng.next()));
-        next = s + (def.theme === 'alpine' ? rng.range(5, 15) : rng.range(11, 26));
+        const kind = { alpine: Solid.Fir, pass: Solid.Fir, redwood: Solid.Redwood }[def.theme as string] ?? Solid.Oak;
+        put(kind, s, (side ? 1 : -1) * (lo + (hi - lo) * rng.next()));
+        next = s + (kind === Solid.Fir ? rng.range(5, 15) : kind === Solid.Redwood ? rng.range(6, 15) : rng.range(11, 26));
       }
     }
   }
@@ -270,9 +331,10 @@ export class Course {
         const D = this.wall[side][i]! + this.back[side][i]!, e = t.w[i]! + LIP;
         t.point(i * t.ds, sg * D, p);
         const edge = t.y[i]! + t.bank[i]! * sg * e, lim = (D - e) * 0.13;
-        r[i] = clamp(natural(p.x, p.z) - edge, -lim, lim);
+        r[i] = this.built(i) ? 0 : clamp(natural(p.x, p.z) - edge, -lim, lim);
       }
       blurLoop(r, 7, 3);
+      for (let i = 0; i < n; i++) if (this.built(i)) r[i] = 0;
     }
   }
 
@@ -315,7 +377,7 @@ export class Course {
     } else if (kb > 0.05 && a < w + KERB_W) {
       out.kind = Surf.Kerb;
       out.bump = 0.012 * kb;
-    } else if (this.def.theme === 'city' || (this.def.theme === 'sindh' && (a < w + 2.6 || this.zone[i] !== 'open'))) {
+    } else if (this.def.theme === 'city' || this.built(i) || (this.def.theme === 'sindh' && (a < w + 2.6 || this.zone[i] !== 'open'))) {
       out.kind = Surf.Paved;
       out.bump = 0.004;
     } else {

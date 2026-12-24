@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Course } from '../src/world/course';
+import { CAVE_H, Course } from '../src/world/course';
 import { Land } from '../src/world/land';
 import { buildLandMesh } from '../src/world/landmesh';
 import { TRACKS, TRACK_ORDER } from '../src/world/tracks';
@@ -24,7 +24,9 @@ describe.each(TRACK_ORDER)('land %s', (id) => {
         if (land.distance(x, z) > 40) continue;
         const q = c.t.query(x, z);
         if (Math.abs(q.d) > c.wallAt(q.s, q.d < 0 ? 0 : 1) || q.dist > Math.abs(q.d) + 1) continue;
-        expect(y).toBeLessThan(c.height(q.s, q.d) - 0.3);
+        // In the tunnel the hill has to clear the roof instead.
+        if (land.under(x, z) >= 1) expect(y).toBeGreaterThan(c.height(q.s, q.d) + CAVE_H + 0.5);
+        else if (land.under(x, z) === 0) expect(y).toBeLessThan(c.height(q.s, q.d) - 0.3);
       }
   });
   it('faces upwards everywhere', () => {

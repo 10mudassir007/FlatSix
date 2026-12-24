@@ -110,7 +110,7 @@ export class Dress {
         const y = c.height(s, sg * (W + shift), false), base = g.count;
         for (const v of pts) {
           t.point(s, sg * (W + shift + v.o), q);
-          k.raw(q.x, y + v.h, q.z, rx * v.n[0], v.n[1], rz * v.n[0], s * p.k, v.v * p.k, p, a0 + (a1 - a0) * Math.min(1, v.h / Math.min(top, 0.8)));
+          k.raw(q.x, y + v.h, q.z, rx * v.n[0], v.n[1], rz * v.n[0], s * p.k, v.v * p.k, p, a0 + (a1 - a0) * (top > 0 ? Math.min(1, Math.max(0, v.h / Math.min(top, 0.8))) : 0));
         }
         if (prev >= 0) for (const [j, m] of strips) {
           const A = prev + j!, B = base + j!, C = base + m!, D = prev + m!;

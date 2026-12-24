@@ -122,7 +122,7 @@ void main() {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     return patch(mat, {
-      key: 'windscreen', defines: { FS_OWN_CAR: 1, FOG_PREMUL: 1 }, uniforms: this.uni,
+      key: 'windscreen', mobile: true, defines: { FS_OWN_CAR: 1, FOG_PREMUL: 1 }, uniforms: this.uni,
       vPars: 'varying vec3 vGl, vWa, vWb;\nuniform mat4 uWipeA, uWipeB;',
       vPos: 'vGl = position; vWa = ( uWipeA * vec4( position, 1.0 ) ).xyz; vWb = ( uWipeB * vec4( position, 1.0 ) ).xyz;',
       fPars: /* glsl */ `

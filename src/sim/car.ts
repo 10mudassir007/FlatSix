@@ -303,7 +303,8 @@ export class CarSim {
     const dw = this.wheels[2]!.omega - this.wheels[3]!.omega;
     const lock = clamp(dw * 160, -1, 1) * Math.min(Math.abs(dw) * 90, 130 + Math.abs(axle) * 0.42);
 
-    const steer = this.steerAngle;
+    // The road stays dry in a tunnel.
+    const steer = this.steerAngle, dry = env.course.inCave[this.q.i] === 1;
     for (let i = 0; i < 4; i++) {
       const w = this.wheels[i]!, r = rel[i]!, R = RAD[i]!, rear = i > 1;
       // Ackermann: the inner front wheel turns a little further.
@@ -321,13 +322,13 @@ export class CarSim {
 
       let mu = MU * this.gripScale * (rear ? 1 : 1.05), drag = 0.011, tail = 0.8;
       switch (w.kind) {
-        case Surf.Road: case Surf.Paved: mu *= env.grip; break;
+        case Surf.Road: case Surf.Paved: mu *= dry ? Math.max(env.grip, 0.98) : env.grip; break;
         case Surf.Kerb: mu *= env.grip * (env.grip < 0.95 ? 0.82 : 0.96); break;
         case Surf.Grass: mu *= 0.6 * env.offGrip; drag = 0.05; tail = 0.9; break;
         case Surf.Gravel: mu *= 0.62 * env.offGrip; drag = 0.24; tail = 0.95; break;
       }
-      if (env.slick && w.kind !== Surf.Gravel) mu *= 1 - env.slick(w.x, w.z);
-      tail += (0.95 - tail) * env.loose * 0.8;
+      if (env.slick && !dry && w.kind !== Surf.Gravel) mu *= 1 - env.slick(w.x, w.z);
+      if (!dry) tail += (0.95 - tail) * env.loose * 0.8;
       const N = w.load, cap = mu * N * (1 - 0.07 * (N / STATIC[i]! - 1));
 
       // Braking and drive torque on this wheel.

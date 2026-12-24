@@ -1,4 +1,6 @@
 import { clamp, damp } from '../core/math';
+import { at } from '../ui/view';
+import { settings } from './options';
 
 export type Action = 'camera' | 'pause' | 'reset' | 'lights' | 'env' | 'hud' | 'shiftUp' | 'shiftDown' | 'wipers';
 
@@ -25,7 +27,7 @@ const PAD: [number, Action][] = [[3, 'camera'], [9, 'pause'], [8, 'reset'], [13,
 /** Reads keyboard, gamepad and touch into one set of controls. */
 export class Input {
   readonly c: Controls = { steer: 0, analog: false, throttle: 0, brake: 0, handbrake: 0, lookBack: false, lookX: 0, lookY: 0 };
-  readonly touch = { on: false, steer: 0, throttle: 0, brake: 0, hand: 0, back: false };
+  readonly touch = { on: false, steer: 0, throttle: 0, brake: 0, hand: 0, back: false, analog: true, auto: false };
   device: Device = 'keys';
   onAction: (a: Action) => void = () => {};
   /** menu navigation from the gamepad */
@@ -36,6 +38,7 @@ export class Input {
   private prev: boolean[] = [];
   private repeat = 0;
   private pad: Gamepad | null = null;
+  private looking = false;
 
   constructor() {
     addEventListener('keydown', (e) => {
@@ -49,13 +52,18 @@ export class Input {
     });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());
-    let drag = false;
-    addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement)?.id === 'gl' && e.pointerType === 'mouse') drag = true; });
-    addEventListener('pointerup', () => (drag = false));
+    // Drag the picture to look around, with a mouse or a free finger.
+    let last: [number, number] | null = null, id = -1;
+    const drop = (e: PointerEvent) => { if (e.pointerId === id) { id = -1; this.looking = false; } };
+    addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement)?.id === 'gl' && id < 0) { id = e.pointerId; last = at(e); this.looking = true; } });
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
     addEventListener('pointermove', (e) => {
-      if (!drag || !this.driving) return;
-      this.c.lookX = clamp(this.c.lookX - e.movementX * 0.004, -1, 1);
-      this.c.lookY = clamp(this.c.lookY - e.movementY * 0.004, -1, 1);
+      if (e.pointerId !== id || !last || !this.driving) return;
+      const p = at(e);
+      this.c.lookX = clamp(this.c.lookX - (p[0] - last[0]) * 0.004, -1, 1);
+      this.c.lookY = clamp(this.c.lookY - (p[1] - last[1]) * 0.004, -1, 1);
+      last = p;
     });
   }
 
@@ -104,7 +112,10 @@ export class Input {
     if (this.touch.on) {
       const t = this.touch;
       this.device = 'touch';
-      c.steer = t.steer; c.analog = true; c.throttle = t.throttle; c.brake = t.brake; c.handbrake = t.hand; c.lookBack = t.back;
+      c.steer = t.steer; c.analog = t.analog; c.brake = t.brake; c.handbrake = t.hand; c.lookBack = t.back;
+      const gas = t.auto ? (t.brake || t.hand ? 0 : 1) : t.throttle;
+      c.throttle = clamp(c.throttle + clamp(gas - c.throttle, -dt * 12, dt * 9), 0, 1);
+      if (!this.looking) { c.lookX = damp(c.lookX, 0, 2.4, dt); c.lookY = damp(c.lookY, 0, 2.4, dt); }
       return;
     }
     c.analog = false;
@@ -120,6 +131,7 @@ export class Input {
   }
 
   rumble(strong: number, weak: number, ms = 60) {
+    if (this.device === 'touch' && settings.value.haptics) navigator.vibrate?.(Math.round(ms * clamp(0.3 + strong, 0.3, 1)));
     if (this.device !== 'pad') return;
     this.pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {});
   }

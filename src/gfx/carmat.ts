@@ -161,6 +161,7 @@ export function paintMaterial(digits: THREE.Texture, o: { full: boolean; dyn: bo
     : new THREE.MeshStandardMaterial();
   const full = o.full;
   return patch(mat, {
+    mobile: true,
     key: `paint-${full ? 'f' : 's'}-${o.dyn ? 'd' : 'n'}`,
     defines: o.dyn ? { DYN_CUBE: 1 } : {},
     uniforms: { uDigits: { value: digits } },
@@ -331,6 +332,7 @@ if ( pFin > 0.5 && ( pFin < 1.5 || pFin > 2.5 ) ) {
 /** Everything on the car that is not paint or glass, driven by per-vertex surface data. */
 export function solidMaterial(o: { dyn: boolean; cabin?: boolean; wheel?: boolean; body?: boolean }) {
   return patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), {
+    mobile: true,
     key: `solid-${o.dyn ? 'd' : 'n'}${o.cabin ? 'c' : ''}${o.wheel ? 'w' : ''}${o.body ? 'b' : ''}`,
     defines: { ...(o.body ? { BODY: 1 } : {}), ...(o.dyn ? { DYN_CUBE: 1 } : {}), ...(o.cabin ? { CABIN: 1, FS_OWN_CAR: 1 } : {}), ...(o.wheel ? { WHEEL: 1 } : {}) },
     wet: o.cabin ? 0 : 0.6,
@@ -495,6 +497,7 @@ export function glassMaterial(o: { dyn: boolean }) {
     side: THREE.FrontSide,
   });
   return patch(mat, {
+    mobile: true,
     key: `glass-${o.dyn ? 'd' : 'n'}`,
     defines: { FOG_PREMUL: 1, ...(o.dyn ? { DYN_CUBE: 1 } : {}) },
     vPars: /* glsl */ `
@@ -562,6 +565,7 @@ if ( uWx.z > 0.01 ) {
 export function wheelBlurMaterial() {
   const mat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.85 });
   return patch(mat, {
+    mobile: true,
     key: 'wheelblur',
     vPars: 'attribute float aCov;\nattribute vec4 iRim, iSpin;\nvarying vec4 vB;',
     vPos: 'vB = vec4( iRim.rgb, aCov * iSpin.x );',
