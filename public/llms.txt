@@ -3,6 +3,17 @@
 > FLATSIX is a free 3D racing game that runs in the web browser: one car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat. It needs no download or account; records, car colours and settings stay in the player's browser.
 
 - [Play FLATSIX in your browser](https://flatsix-chi.vercel.app/)
+- [How to play](https://flatsix-chi.vercel.app/how-to-play)
+- [About FLATSIX](https://flatsix-chi.vercel.app/about)
+- [Credits](https://flatsix-chi.vercel.app/credits)
+- [Kestrel Ridge](https://flatsix-chi.vercel.app/circuits/kestrel-ridge)
+- [Meridian](https://flatsix-chi.vercel.app/circuits/meridian)
+- [Costa Brava](https://flatsix-chi.vercel.app/circuits/costa-brava)
+- [Serpentine Pass](https://flatsix-chi.vercel.app/circuits/serpentine-pass)
+- [Kyle Bridges](https://flatsix-chi.vercel.app/circuits/kyle-bridges)
+- [Redwood Highway](https://flatsix-chi.vercel.app/circuits/redwood-highway)
+- [GOR Road](https://flatsix-chi.vercel.app/circuits/gor-road)
+- [Author Mudassir on GitHub](https://github.com/10mudassir007)
 - [Source code on GitHub](https://github.com/10mudassir007/flatsix)
 - [OpenStreetMap copyright](https://www.openstreetmap.org/copyright)
 - Price: Free

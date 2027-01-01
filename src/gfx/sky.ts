@@ -141,7 +141,7 @@ void main() {
   load(file: string) {
     let p = this.cache.get(file);
     if (!p) {
-      p = new THREE.TextureLoader().loadAsync(`sky/${file}.jpg`).then((t) => {
+      p = new THREE.TextureLoader().loadAsync(`sky/${file}.webp`).then((t) => {
         t.colorSpace = THREE.NoColorSpace;
         t.wrapS = THREE.RepeatWrapping;
         t.wrapT = THREE.ClampToEdgeWrapping;
