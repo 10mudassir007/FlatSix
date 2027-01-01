@@ -2,8 +2,9 @@
 
 > FLATSIX is a free 3D racing game that runs in the web browser: one car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat. It needs no download or account; records, car colours and settings stay in the player's browser.
 
-- Play: https://flatsix-chi.vercel.app/
-- Source code: https://github.com/10mudassir007/flatsix
+- [Play FLATSIX in your browser](https://flatsix-chi.vercel.app/)
+- [Source code on GitHub](https://github.com/10mudassir007/flatsix)
+- [OpenStreetMap copyright](https://www.openstreetmap.org/copyright)
 - Price: Free
 - Language: English
 
@@ -64,4 +65,4 @@ On a phone or tablet, put a thumb on the left of the screen and slide sideways t
 
 ## Credits
 
-The course of GOR Road is based on map data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright).
+The course of GOR Road is based on map data © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright).
