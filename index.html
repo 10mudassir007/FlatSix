@@ -4,7 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#0b0c0e" />
-    <meta name="description" content="A racing game in the browser: seven circuits, six kinds of weather and light, solo or against a full grid." />
+    <title>FLATSIX — Free Browser Racing Game | 7 Circuits</title>
+    <meta name="description" content="Play FLATSIX, a free 3D racing game in your browser: seven circuits, six kinds of weather and light, solo time trials or a full grid of rivals." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://flatsix-chi.vercel.app/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FLATSIX" />
+    <meta property="og:title" content="FLATSIX — Free Browser Racing Game" />
+    <meta property="og:description" content="Seven circuits, six kinds of weather and light, solo time trials or a full grid of rivals. Play free in your browser." />
+    <meta property="og:url" content="https://flatsix-chi.vercel.app/" />
+    <meta property="og:image" content="https://flatsix-chi.vercel.app/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A red FLATSIX race car with white stripes on the starting grid at golden hour" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FLATSIX — Free Browser Racing Game" />
+    <meta name="twitter:description" content="Seven circuits, six kinds of weather and light, solo time trials or a full grid of rivals. Play free in your browser." />
+    <meta name="twitter:image" content="https://flatsix-chi.vercel.app/og-image.jpg" />
+    <meta name="twitter:image:alt" content="A red FLATSIX race car with white stripes on the starting grid at golden hour" />
+
     <meta name="google-site-verification" content="eVr-12vBl_k8wvWDXSZsyL3G3E4tUM3Vfg8aXdSl7ow" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,11 +32,106 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>FLATSIX</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://flatsix-chi.vercel.app/#website",
+            "url": "https://flatsix-chi.vercel.app/",
+            "name": "FLATSIX",
+            "description": "A racing game in the browser: seven circuits, six kinds of weather and light, solo or against a full grid.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://flatsix-chi.vercel.app/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://flatsix-chi.vercel.app/#organization",
+            "name": "FLATSIX",
+            "url": "https://flatsix-chi.vercel.app/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://flatsix-chi.vercel.app/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "sameAs": ["https://github.com/10mudassir007/flatsix"]
+          },
+          {
+            "@type": "VideoGame",
+            "@id": "https://flatsix-chi.vercel.app/#game",
+            "name": "FLATSIX",
+            "url": "https://flatsix-chi.vercel.app/",
+            "description": "FLATSIX is a free 3D racing game that runs in the web browser. It has one car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat. Race up to nine computer drivers, take on the clock in a time trial with your own ghost, or free drive with no rules.",
+            "genre": ["Racing", "Driving"],
+            "gamePlatform": ["Web browser"],
+            "applicationCategory": "Game",
+            "applicationSubCategory": "Racing game",
+            "operatingSystem": "Any modern web browser with WebGL 2",
+            "playMode": "SinglePlayer",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "availability": "https://schema.org/InStock"
+            },
+            "image": ["https://flatsix-chi.vercel.app/og-image.jpg"],
+            "screenshot": ["https://flatsix-chi.vercel.app/og-image.jpg"],
+            "datePublished": "2026-12-23",
+            "publisher": { "@id": "https://flatsix-chi.vercel.app/#organization" },
+            "featureList": [
+              "Race against up to 9 computer drivers at four levels of pace",
+              "Time trial with medals and a ghost of your best lap",
+              "Free drive with weather you can change at will",
+              "Seven circuits: Kestrel Ridge, Meridian, Costa Brava, Serpentine Pass, Kyle Bridges, Redwood Highway and GOR Road",
+              "Six kinds of weather and light: clear day, golden hour, night, neon city, downpour and snowfall",
+              "Driving help and driving line assists",
+              "Keyboard, gamepad and touch controls",
+              "Runs entirely in the browser with no download"
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <canvas id="gl"></canvas>
     <div id="ui"></div>
+    <noscript>
+      <div style="position:fixed;inset:0;z-index:10;overflow:auto;background:#0c0d0f;color:#f4f2ed;padding:32px 20px;-webkit-user-select:text;user-select:text">
+        <main style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;line-height:1.55">
+          <h1 style="font-size:2rem;margin:0 0 8px">FLATSIX — free browser racing game</h1>
+          <p>FLATSIX is a 3D racing game that runs in your web browser. One car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat. It is free, needs no download or sign-up, and works with a keyboard, gamepad or touch screen. Please turn on JavaScript to play.</p>
+          <h2>Game modes</h2>
+          <ul>
+            <li><strong>Race</strong>: you against up to 9 computer drivers, at four levels of pace.</li>
+            <li><strong>Time trial</strong>: alone against the clock, for medals, with a ghost of your best lap.</li>
+            <li><strong>Free drive</strong>: no clock and no rivals. Change the weather whenever you like.</li>
+          </ul>
+          <h2>Circuits</h2>
+          <ul>
+            <li><strong>Kestrel Ridge</strong>: alpine circuit</li>
+            <li><strong>Meridian</strong>: downtown street circuit</li>
+            <li><strong>Costa Brava</strong>: coastal cliff road</li>
+            <li><strong>Serpentine Pass</strong>: mountain highway with stacked switchbacks and a run below a rock face</li>
+            <li><strong>Kyle Bridges</strong>: highway over a sea loch, with a curved bridge, a tunnel and a bridge hung from concrete arches</li>
+            <li><strong>Redwood Highway</strong>: forest highway between giant trees</li>
+            <li><strong>GOR Road</strong>: Hyderabad, Pakistan, from Shahbaz Flyover to the Latifabad No. 7 underpass and back</li>
+          </ul>
+          <h2>Weather and light</h2>
+          <p>Clear day, golden hour, night, neon city, downpour and snowfall. Grip changes with the conditions: snow has less than half the grip of a dry day.</p>
+          <h2>Controls</h2>
+          <p>Keyboard: W or Up to accelerate, S or Down to brake and reverse, A D or Left/Right to steer, Space for the handbrake, E and Q to shift, C to change camera, R to return to the track, Esc to pause. Gamepads and touch screens are also supported.</p>
+          <h2>Credits</h2>
+          <p>The course of GOR Road is based on map data © OpenStreetMap contributors, available under the Open Database License.</p>
+          <p><a href="https://flatsix-chi.vercel.app/" style="color:#ff6a3a">flatsix-chi.vercel.app</a></p>
+        </main>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

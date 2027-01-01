@@ -1,0 +1,5 @@
+# FLATSIX — free browser racing game
+User-agent: *
+Allow: /
+
+Sitemap: https://flatsix-chi.vercel.app/sitemap.xml

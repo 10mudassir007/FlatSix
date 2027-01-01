@@ -1,0 +1,67 @@
+# FLATSIX
+
+> FLATSIX is a free 3D racing game that runs in the web browser: one car in many colours, seven circuits, six kinds of weather and light, and a view from the driver's seat. It needs no download or account; records, car colours and settings stay in the player's browser.
+
+- Play: https://flatsix-chi.vercel.app/
+- Source code: https://github.com/10mudassir007/flatsix
+- Price: Free
+- Language: English
+
+## Game modes
+
+- **Race** — You against up to 9 computer drivers, at four levels of pace.
+- **Time trial** — Alone against the clock, for medals, with a ghost of your best lap.
+- **Free drive** — No clock and no rivals. Change the weather whenever you like.
+
+## Circuits
+
+- **Kestrel Ridge** — Alpine circuit.
+- **Meridian** — Downtown street circuit.
+- **Costa Brava** — Coastal cliff road.
+- **Serpentine Pass** — Mountain highway with stacked switchbacks and a run below a rock face.
+- **Kyle Bridges** — Highway over a sea loch, with a curved bridge, a tunnel and a bridge hung from concrete arches.
+- **Redwood Highway** — Forest highway between giant trees.
+- **GOR Road** — Hyderabad, Pakistan, from Shahbaz Flyover to the Latifabad No. 7 underpass and back. The course follows the real road's course; the shop names are made up.
+
+## Weather and light
+
+Clear day, golden hour, night, neon city, downpour and snowfall. Grip changes with the conditions; snow has less than half the grip of a dry day.
+
+## Help and settings
+
+- **Driving help** — Adds grip and brakes when you are far too fast for a bend: Off, Some or Full.
+- **Driving line** — Painted on the road: green to keep going, yellow to ease off, red to brake. Off, Corners or Always.
+- **Damage** — Bends the car where it is hit. On Full, a bent car also loses power and pulls to one side. Press R to return to the track with a repaired car.
+- **Race films** — Play before the start and at the finish; Space skips them.
+- **Crash camera** — Shows heavy crashes in slow motion.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Accelerate | W or Up arrow | Right trigger |
+| Brake, reverse | S or Down arrow | Left trigger |
+| Steer | A D or Left/Right arrow | Left stick |
+| Handbrake | Space | B |
+| Shift up, down | E, Q | A, X |
+| Change camera | C | Y |
+| Look back | V | Left bumper |
+| Back on track, repaired | R | Back |
+| Headlights | L | D-pad up |
+| Next weather (free drive) | N | D-pad down |
+| Wipers on, off | I | — |
+| Hide HUD | H | — |
+| Skip a film | Space | — |
+| Pause | Esc | Start |
+
+On a phone or tablet, put a thumb on the left of the screen and slide sideways to steer (or tilt the device), and press high on the pedals for full throttle or low for a light press.
+
+## Technical notes
+
+- Runs entirely in the browser on a static host: no server code, no account.
+- Requires JavaScript and WebGL 2, and works with keyboard, gamepad and touch controls.
+- Works on current versions of Chrome, Edge, Firefox and Safari. On a laptop with two graphics chips, the browser should use the faster one.
+
+## Credits
+
+The course of GOR Road is based on map data © OpenStreetMap contributors, available under the Open Database License (https://www.openstreetmap.org/copyright).
